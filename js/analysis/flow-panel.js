@@ -1,13 +1,12 @@
 // Flow Panel
 // The analysis panel's Flow tab: picks the source and sink, finds the maximum flow in Python
-// (py/graph_flow.py), lists the result and starts the step-by-step view on the canvas (js/graph/flow-view.js).
+// (py/graph_flow.py), lists the result and starts the step-by-step view on the canvas (js/analysis/steps-panel.js).
 // It follows the active workspace, like the rest of the analysis panel.
 
 const FlowPanel = (() => {
 
     const SOURCE_NAMES = ["s", "source"];
     const SINK_NAMES = ["t", "sink"];
-    const FULL_SCREEN_PANEL = "(max-width: 767.98px)";
 
     let workspace = null;
     let sourceSelect = null;
@@ -99,12 +98,7 @@ const FlowPanel = (() => {
 
 
     function showSteps(result) {
-        workspace.flow.show(result);
-
-        // On phones the panel covers the canvas, so it makes way for the steps.
-        if (window.matchMedia(FULL_SCREEN_PANEL).matches) {
-            AnalysisPanel.close();
-        }
+        StepsPanel.show(result, "flowTab");
     }
 
 
@@ -192,10 +186,7 @@ const FlowPanel = (() => {
             return;
         }
 
-        if (workspace) {
-            workspace.cy.off("add remove data", onGraphChange);
-            workspace.flow.hide();
-        }
+        workspace?.cy.off("add remove data", onGraphChange);
 
         workspace = newWorkspace;
         workspace.cy.on("add remove data", onGraphChange);

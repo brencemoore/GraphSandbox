@@ -2,7 +2,7 @@
 
 **Try it online: [brencemoore.github.io/GraphSandbox](https://brencemoore.github.io/GraphSandbox/)**
 
-GraphSandbox is a free browser app for drawing simple graphs and analyzing them. Click to add nodes, connect them with edges, give edges values, directions and capacities, and see the graph's matrices, eigenvalues, centralities, structural properties and maximum flow, step by step. Graphs can be saved as images or as data files that other graph tools, such as NetworkX, Gephi and igraph, can open.
+GraphSandbox is a free browser app for drawing simple graphs and analyzing them. Click to add nodes, connect them with edges, give edges values, directions and capacities, and see the graph's matrices, eigenvalues, centralities, structural properties and maximum flow. Euler and Hamilton routes, connected components, the bipartite check, shortest paths and maximum flow can be watched step by step on the canvas. Graphs can be saved as images or as data files that other graph tools, such as NetworkX, Gephi and igraph, can open.
 
 It's meant for exploring graph theory by hand: build a small graph, change it, and watch the math change with it.
 
@@ -63,7 +63,7 @@ Select a single node or edge and a small panel appears in the top-left of the ca
 - **Nodes:** you can rename them.
 - **Edges:** you can give them a name, a numeric value, a direction, a flow and a capacity.
 - **Values are weights:** they're used in the analysis. Blank values count as 1.
-- **Direction:** **Both ways** (undirected), or pointing either way between its two nodes; directed edges have an arrow. With **New edges are directed** on in Settings, a new edge points from the node you start at to the one you end at.
+- **Direction:** **Both ways** (undirected), or pointing either way between its two nodes; directed edges have an arrow. With **New edges are directed** on in Settings, a new edge points from the node you start at to the one you end at, and connecting two nodes against an existing one-way edge (from b to a along a → b) makes that edge go both ways.
 - **Flow and capacity:** shown on the edge as the ordered pair (flow, capacity), with `_` for a blank: a blank flow is 0 and a blank capacity has no limit. The Flow tab uses them.
 
 ### Analysis
@@ -72,8 +72,8 @@ Click **Analyze** to open the analysis panel. Results are calculated when the pa
 
 | Tab | Contents |
 |---|---|
-| **Metrics** | Node, edge and component counts, density, connectivity, the fewest edges and fewest nodes whose removal disconnects the graph (with an example cut), degree sequence, diameter, radius, girth, whether the graph is a tree, bipartite or planar, the number of faces when it's planar, plus clustering, transitivity and algebraic connectivity |
-| **Routes** | Whether the graph has an Euler trail, Euler circuit, Hamilton path or Hamilton cycle, each with an example route or the reason there is none |
+| **Metrics** | Node, edge and component counts, density, connectivity, the fewest edges and fewest nodes whose removal disconnects the graph (with an example cut), degree sequence, diameter, radius, girth, whether the graph is a tree, bipartite or planar, the number of faces when it's planar, plus clustering, transitivity and algebraic connectivity. Connected components, the bipartite check and shortest paths can be watched step by step |
+| **Routes** | Whether the graph has an Euler trail, Euler circuit, Hamilton path or Hamilton cycle, each with an example route or the reason there is none, and its steps on the canvas |
 | **Centrality** | Degree, betweenness, closeness, harmonic, eigenvector and PageRank, shown as bars |
 | **Matrices** | Adjacency, degree, Laplacian, normalized Laplacian, incidence, oriented incidence and distance matrices |
 | **Spectral** | Eigenvalues and unit eigenvectors of the adjacency, Laplacian and normalized Laplacian matrices |
@@ -88,16 +88,30 @@ How edge values are used depends on the measure:
 
 A note under each result says which applies.
 
+#### Step by Step
+
+Several algorithms can be watched on the canvas. A card at the bottom of the canvas walks through them: use the arrows to move one substep (‹ ›) or one step (« ») at a time, or drag the slider. Colors show what is happening (the card's legend says what each means), badges above vertices show temporary values without changing their names, and edges can show temporary labels. Editing the graph or closing the card ends the walkthrough; on phones the panel closes so the card is visible.
+
+| Where | Walkthrough | What you see |
+| --- | --- | --- |
+| **Routes** → Show the steps | Euler trail and circuit | Fleury's algorithm: from the start, take an unused edge at each node, skipping bridges (dashed) unless there is no other choice. Edges are numbered in the order they're used; badges count each node's unused edges |
+| **Routes** → Show the steps | Hamilton path and cycle | The backtracking search the tab runs: go to the unvisited neighbor with the fewest choices, mark dead ends red and back up. Badges give each node's place in the route. Long searches show their first 600 substeps, then the result |
+| **Metrics** → Step by step | Connected components | A breadth-first search from each node not reached yet; badges name each node's component (C1, C2, …) |
+| **Metrics** → Step by step | Bipartite check | A breadth-first search that puts neighbors on opposite sides (A and B); an edge inside one side shows the odd cycle in red |
+| **Metrics** → Step by step | Shortest paths from a node | Dijkstra's algorithm with edge values as distances (blank = 1): badges show the shortest distance found so far, and the green edges the shortest ways |
+| **Flow** | Maximum flow | See below |
+
+When a route can't exist for a simple reason (such as odd degrees or a node of degree 1), its walkthrough shows that reason with the nodes involved in red. Like the other analyses, these walkthroughs ignore edge directions; only the maximum flow uses them.
+
 #### Maximum Flow
 
-Pick a source and a sink (nodes named `s` and `t` are picked for you) and press **Find maximum flow**. The tab shows the maximum flow, the augmenting paths and a minimum cut, and a card on the canvas walks through the search:
+Pick a source and a sink (nodes named `s` and `t` are picked for you) and press **Find maximum flow**. The tab shows the maximum flow, the augmenting paths and a minimum cut, and the step card walks through the search:
 
-- **Steps and substeps:** each step labels vertices outward from the source, then increases the flow along the augmenting path it found. Each substep scans a vertex, labels a neighbor or skips an edge that can't be used. Use the arrows to move one substep (‹ ›) or one step (« ») at a time, or drag the slider.
+- **Steps and substeps:** each step labels vertices outward from the source, then increases the flow along the augmenting path it found. Each substep scans a vertex, labels a neighbor or skips an edge that can't be used.
 - **Vertex labels:** a label such as (a+, 3) appears above a vertex without changing its name: it can get 3 more units from a. (a−, 3) means 3 units of flow from a can be cancelled. The source is labeled (–, ∞).
 - **Colors:** the vertex being scanned and the edge being checked are yellow, labeled vertices and the edges that labeled them blue, the augmenting path green and the minimum cut red. Edges that can't be used are dashed.
 - **Edges:** each edge shows its flow at that substep as (flow, capacity). Undirected edges carry flow either way, with an arrow showing which way.
 - **Starting flow:** the search starts from the flows on the directed edges when they form a valid flow, and from zero otherwise (the tab says why).
-- **Phones:** the panel closes so the canvas and the steps card are visible. Editing the graph ends the walkthrough.
 
 #### Routes
 
@@ -180,12 +194,16 @@ The layout works down to small phones such as the iPhone SE.
 index.html               Page layout
 css/style.css            Custom styles (theme colors, tool rail, canvas grid, analysis panel)
 js/main.js               Starts the app and connects the controls
-js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, inspector, Fiedler and flow views
+js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, inspector, Fiedler view, step-by-step walkthroughs
 js/workspaces.js         One or two workspaces, and which is active
-js/analysis/             Python engine, analysis panel, result views, Flow tab
+js/analysis/             Python engine, analysis panel, result views, step-by-step buttons, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications
 py/graph_math.py         Analysis functions
 py/graph_traversals.py   Euler and Hamilton routes
+py/graph_steps.py        Step-by-step walkthroughs: entry point
+py/graph_route_steps.py  Euler and Hamilton routes, step by step
+py/graph_search_steps.py Components, bipartite check and shortest paths, step by step
+py/step_frames.py        Frames shared by every walkthrough
 py/graph_flow.py         Maximum flow, step by step
 py/graph_compare.py      Isomorphism check
 py/graph_io.py           File import and export

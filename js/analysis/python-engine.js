@@ -4,7 +4,10 @@
 const PythonEngine = (() => {
 
     const PACKAGES = ["numpy", "scipy", "networkx"];
-    const MODULES = ["graph_math", "graph_traversals", "graph_flow", "graph_compare", "graph_io"];
+    const MODULES = [
+        "graph_math", "graph_traversals", "step_frames", "graph_route_steps", "graph_search_steps",
+        "graph_steps", "graph_flow", "graph_compare", "graph_io",
+    ];
 
     let enginePromise = null;
     let ready = false;
@@ -85,6 +88,12 @@ const PythonEngine = (() => {
     }
 
 
+    // A step-by-step walkthrough such as "euler_trail"; start is a node id or "". See py/graph_steps.py.
+    async function steps(name, graphData, start) {
+        return JSON.parse(await call("graph_steps", "walkthrough_steps", name, JSON.stringify(graphData), start));
+    }
+
+
     // Returns the file contents for a data format such as "graphml" or "edges_csv".
     function exportGraph(format, graphData) {
         return call("graph_io", "export_graph", format, JSON.stringify(graphData));
@@ -104,6 +113,6 @@ const PythonEngine = (() => {
     }
 
 
-    return { load, isReady, run, maxFlow, compareGraphs, exportGraph, importGraph };
+    return { load, isReady, run, steps, maxFlow, compareGraphs, exportGraph, importGraph };
 
 })();

@@ -31,18 +31,19 @@ const GraphCanvas = (() => {
             source: cssVariable("--bs-primary"),
             current: cssVariable("--bs-warning"),
             currentSubtle: cssVariable("--bs-warning-bg-subtle"),
-            labeled: cssVariable("--bs-info"),
-            labeledSubtle: cssVariable("--bs-info-bg-subtle"),
+            visited: cssVariable("--bs-info"),
+            visitedSubtle: cssVariable("--bs-info-bg-subtle"),
             path: cssVariable("--bs-success"),
             pathSubtle: cssVariable("--bs-success-bg-subtle"),
-            cut: cssVariable("--bs-danger"),
+            rejected: cssVariable("--bs-danger"),
+            rejectedSubtle: cssVariable("--bs-danger-bg-subtle"),
         };
     }
 
 
-    // A walkthrough (e.g. the Flow tab's) can show its own edge label, kept in the edge's scratch.
+    // A walkthrough (js/graph/step-view.js) can show its own edge label, kept in the edge's scratch.
     function edgeLabel(labelsVisible) {
-        return edge => edge.scratch("flowLabel") ?? (labelsVisible ? GraphNaming.edgeLabel(edge) : "");
+        return edge => edge.scratch("stepLabel") ?? (labelsVisible ? GraphNaming.edgeLabel(edge) : "");
     }
 
 
@@ -123,9 +124,9 @@ const GraphCanvas = (() => {
     }
 
 
-    // Flow walkthrough (js/graph/flow-view.js): the vertex being scanned and the edge being checked are
-    // yellow, labeled vertices and the edges that labeled them blue, the augmenting path green and the
-    // minimum cut red. Edges that cannot be used are dashed. Arrows show which way undirected edges carry flow.
+    // Walkthroughs (js/graph/step-view.js): what is being looked at is yellow, what has been visited blue,
+    // the route or result green and what is rejected red. Edges that cannot be used are dashed, endpoints
+    // (a start, a source and sink) get a double border, and arrows show which way undirected edges carry flow.
     function edgeHighlight(color) {
         return {
             "width": 4,
@@ -145,19 +146,20 @@ const GraphCanvas = (() => {
     }
 
 
-    function flowStyles(colors) {
+    function stepStyles(colors) {
         return [
-            { selector: "node.flow-labeled", style: nodeHighlight(colors.labeled, colors.labeledSubtle) },
-            { selector: "node.flow-path", style: nodeHighlight(colors.path, colors.pathSubtle) },
-            { selector: "node.flow-scanning", style: nodeHighlight(colors.current, colors.currentSubtle) },
-            { selector: "node.flow-source, node.flow-sink", style: { "border-width": 5, "border-style": "double" } },
-            { selector: "edge.flow-forward", style: { "target-arrow-shape": "triangle", "source-arrow-shape": "none" } },
-            { selector: "edge.flow-backward", style: { "target-arrow-shape": "none", "source-arrow-shape": "triangle" } },
-            { selector: "edge.flow-labeling", style: edgeHighlight(colors.labeled) },
-            { selector: "edge.flow-path", style: edgeHighlight(colors.path) },
-            { selector: "edge.flow-cut", style: edgeHighlight(colors.cut) },
-            { selector: "edge.flow-examining", style: edgeHighlight(colors.current) },
-            { selector: "edge.flow-skipped", style: { ...edgeHighlight(colors.edge), "line-style": "dashed" } },
+            { selector: "node.step-visited", style: nodeHighlight(colors.visited, colors.visitedSubtle) },
+            { selector: "node.step-path", style: nodeHighlight(colors.path, colors.pathSubtle) },
+            { selector: "node.step-rejected", style: nodeHighlight(colors.rejected, colors.rejectedSubtle) },
+            { selector: "node.step-current", style: nodeHighlight(colors.current, colors.currentSubtle) },
+            { selector: "node.step-endpoint", style: { "border-width": 5, "border-style": "double" } },
+            { selector: "edge.step-forward", style: { "target-arrow-shape": "triangle", "source-arrow-shape": "none" } },
+            { selector: "edge.step-backward", style: { "target-arrow-shape": "none", "source-arrow-shape": "triangle" } },
+            { selector: "edge.step-visited", style: edgeHighlight(colors.visited) },
+            { selector: "edge.step-path", style: edgeHighlight(colors.path) },
+            { selector: "edge.step-rejected", style: edgeHighlight(colors.rejected) },
+            { selector: "edge.step-current", style: edgeHighlight(colors.current) },
+            { selector: "edge.step-skipped", style: { ...edgeHighlight(colors.edge), "line-style": "dashed" } },
         ];
     }
 
@@ -211,7 +213,7 @@ const GraphCanvas = (() => {
         return [
             ...baseStyles(colors, labelsVisible),
             ...colorStyles(),
-            ...flowStyles(colors),
+            ...stepStyles(colors),
             ...hoverStyles(colors),
             ...connectStyles(colors),
         ];

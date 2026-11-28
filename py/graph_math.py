@@ -8,7 +8,7 @@ Every analysis takes the NetworkX graph and returns one of these result kinds:
 - tables:     {"kind", "title", "tables": [table, ...]}
 - scores:     {"kind", "title", "rows": [[node label, score]]}
 - properties: {"kind", "title", "highlights": [[name, value]], "rows": [[name, value]]}
-- routes:     {"kind", "title", "rows": [{"name", "definition", "verdict", "route", "reason"}]}
+- routes:     {"kind", "title", "rows": [{"name", "definition", "steps", "verdict", "route", "reason"}]}
 - fiedler:    {"kind", "eigenvalue", "notes": [str], "values": [[node id, label, value]]} for the canvas
 
 Any result may also carry a "note" shown under its title.
@@ -463,7 +463,7 @@ def build_graph(graph_data):
 
     for edge in graph_data["edges"]:
         weight = 1 if edge["value"] is None else edge["value"]
-        graph.add_edge(edge["source"], edge["target"], name=edge["name"], weight=weight)
+        graph.add_edge(edge["source"], edge["target"], id=edge.get("id"), name=edge["name"], weight=weight)
 
     return graph
 

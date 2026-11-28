@@ -14,16 +14,18 @@ to its target. An undirected edge carries flow either way: its flow is kept as a
 its stored source-to-target direction. The search starts from the flows given on directed edges
 when they form a valid flow, otherwise from zero.
 
-The result is {"kind": "flow", "source", "sink", "frames": [frame], "start", "max_flow", "complete",
-"paths": [{"path", "amount"}], "cut": [edge name], "notes": [str]} or
-{"error": str}. Each frame is one substep for the canvas: {"step", "title", "text", "nodes":
-{id: role}, "edges": {id: role}, "values": {id: label text}, "flows": {id: signed flow}, "total"}.
-Node roles are "labeled", "scanning" and "path"; edge roles are "labeling", "examining",
-"skipped", "path" and "cut".
+The result is a walkthrough for the canvas (see py/step_frames.py) with "source", "sink", "start",
+"max_flow", "complete", "paths": [{"path", "amount"}], "cut": [edge name] and "notes": [str], or
+{"error": str}. In its frames, the vertex being scanned and the edge being checked are "current",
+labeled vertices and the edges that labeled them "visited", the augmenting path "path" and the
+minimum cut "rejected"; edges that can't be used are "skipped". Each edge's label is its
+(flow, capacity) at that substep, and undirected edges get an arrow the way their flow goes.
 """
 
 import json
 import math
+
+from step_frames import Recorder, walkthrough
 
 
 DECIMALS = 4
@@ -153,25 +155,47 @@ def flow_value(edges, source):
 
 # Frames
 
-class Recorder:
-    """Collects the frames; each frame copies the current flows, roles and vertex labels."""
+LEGEND = [
+    ["current", "The vertex being scanned and the edge being checked"],
+    ["visited", "Labeled vertices and the edges that labeled them"],
+    ["path", "The augmenting path"],
+    ["rejected", "The minimum cut"],
+    ["skipped", "Dashed: an edge that can't be used"],
+]
 
-    def __init__(self, labels, edges):
-        self.labels = labels
+
+def flow_label(edge):
+    capacity = "_" if math.isinf(edge["capacity"]) else formatted(edge["capacity"])
+    return f"({formatted(abs(edge['flow']))}, {capacity})"
+
+
+def flow_arrows(edges):
+    """Undirected edges point the way their flow goes."""
+    return {
+        edge["id"]: "forward" if edge["flow"] > 0 else "backward"
+        for edge in edges
+        if not edge["directed"] and abs(edge["flow"]) > TOLERANCE
+    }
+
+
+class FlowRecorder:
+    """Records frames with each edge's current (flow, capacity) and the total flow."""
+
+    def __init__(self, edges):
         self.edges = edges
-        self.frames = []
+        self.recorder = Recorder(max_frames=None)
+
+    @property
+    def frames(self):
+        return self.recorder.frames
 
     def add(self, step, title, text, source, nodes=None, edge_roles=None, values=None):
-        self.frames.append({
-            "step": step,
-            "title": title,
-            "text": text,
-            "nodes": dict(nodes or {}),
-            "edges": dict(edge_roles or {}),
-            "values": dict(values or {}),
-            "flows": {edge["id"]: edge["flow"] for edge in self.edges},
-            "total": formatted(flow_value(self.edges, source)),
-        })
+        self.recorder.add(
+            step, title, text, nodes, edge_roles, values,
+            edge_labels={edge["id"]: flow_label(edge) for edge in self.edges},
+            arrows=flow_arrows(self.edges),
+            status=f"Flow {formatted(flow_value(self.edges, source))}",
+        )
 
 
 def label_text(labels, label):
@@ -211,7 +235,7 @@ def examine_edge(context, step, vertex, edge, vertex_labels, roles):
     target = other_end(edge, vertex)
     room = residual(edge, vertex)
     name = edge_name(labels, edge)
-    nodes = {**roles["nodes"], vertex: "scanning"}
+    nodes = {**roles["nodes"], vertex: "current"}
 
     if room <= TOLERANCE:
         reason = "it has no flow to cancel" if is_backward(edge, vertex) else "it is full"
@@ -221,14 +245,14 @@ def examine_edge(context, step, vertex, edge, vertex_labels, roles):
 
     amount = min(vertex_labels[vertex][2], room)
     vertex_labels[target] = (vertex, edge, amount, is_backward(edge, vertex))
-    roles["nodes"][target] = "labeled"
-    roles["edges"][edge["id"]] = "labeling"
+    roles["nodes"][target] = "visited"
+    roles["edges"][edge["id"]] = "visited"
 
     how = f"cancel up to {formatted(room)} of its flow" if is_backward(edge, vertex) else f"{formatted(room)} more fits"
     recorder.add(step, f"Label {labels[target]}",
                  f"Along {name}, {how}, so {labels[target]} gets {label_text(labels, vertex_labels[target])}: "
                  f"the smaller of {formatted(vertex_labels[vertex][2])} and {formatted(room)}.",
-                 source, {**roles["nodes"], vertex: "scanning"}, {**roles["edges"], edge["id"]: "examining"},
+                 source, {**roles["nodes"], vertex: "current"}, {**roles["edges"], edge["id"]: "current"},
                  shown_labels(labels, vertex_labels))
     return True
 
@@ -237,7 +261,7 @@ def label_vertices(context, step):
     """One round of labeling from the source; returns the labels (the sink is labeled if a path exists)."""
     labels, recorder, source, sink = context["labels"], context["recorder"], context["source"], context["sink"]
     vertex_labels = {source: (None, None, math.inf, False)}
-    roles = {"nodes": {source: "labeled"}, "edges": {}}
+    roles = {"nodes": {source: "visited"}, "edges": {}}
     queue = [source]
 
     recorder.add(step, "Start labeling", f"Label the source {labels[source]} with (–, ∞): it can send any amount.",
@@ -246,7 +270,7 @@ def label_vertices(context, step):
     while queue and sink not in vertex_labels:
         vertex = queue.pop(0)
         recorder.add(step, f"Scan {labels[vertex]}", f"Look at the edges of {labels[vertex]} to vertices that are not labeled yet.",
-                     source, {**roles["nodes"], vertex: "scanning"}, roles["edges"], shown_labels(labels, vertex_labels))
+                     source, {**roles["nodes"], vertex: "current"}, roles["edges"], shown_labels(labels, vertex_labels))
 
         for edge in neighbors_in_order(labels, context["incident"], vertex):
             if other_end(edge, vertex) in vertex_labels:
@@ -306,7 +330,7 @@ def record_finish(context, step, vertex_labels, roles):
     cut = cut_edges(edges, vertex_labels)
     total = flow_value(edges, source)
     names = ", ".join(edge_name(labels, edge) for edge in cut) or "none"
-    edge_roles = {edge["id"]: "cut" for edge in cut}
+    edge_roles = {edge["id"]: "rejected" for edge in cut}
 
     recorder.add(step, "No augmenting path",
                  f"The sink {labels[context['sink']]} can't be labeled, so the flow of {formatted(total)} is maximum.",
@@ -367,7 +391,7 @@ def max_flow_steps(graph_json, source, sink):
     notes = []
     set_starting_flow(labels, edges, source, sink, notes)
 
-    recorder = Recorder(labels, edges)
+    recorder = FlowRecorder(edges)
     context = {
         "labels": labels, "edges": edges, "incident": incident_edges(edges),
         "source": source, "sink": sink, "recorder": recorder,
@@ -384,10 +408,9 @@ def max_flow_steps(graph_json, source, sink):
     unbounded = problem is not None and problem["unbounded"]
 
     return json.dumps({
-        "kind": "flow",
+        **walkthrough("Maximum flow", recorder.recorder, endpoints=[source, sink], legend=LEGEND),
         "source": source,
         "sink": sink,
-        "frames": recorder.frames,
         "start": start,
         "max_flow": "∞" if unbounded else formatted(flow_value(edges, source)),
         "complete": problem is None,

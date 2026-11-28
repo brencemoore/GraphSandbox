@@ -160,9 +160,10 @@ function onWorkspacesChange() {
 
     if (split) {
         AnalysisPanel.close();
-        Workspaces.all().forEach(workspace => workspace.flow.hide());
+        Workspaces.all().forEach(workspace => workspace.steps.hide());
     } else {
         AnalysisPanel.setGraph(activeWorkspace().cy);
+        StepsPanel.setWorkspace(activeWorkspace());
         FlowPanel.setWorkspace(activeWorkspace());
     }
 
@@ -232,12 +233,12 @@ function updateGridSnapping() {
 }
 
 
-// Hiding the Flow tab also ends any flow walkthrough on the canvas.
-function setFlowTabVisible(visible) {
-    AnalysisPanel.setTabVisible("flowTab", visible);
+// Hiding a tab also ends a walkthrough on the canvas that it started.
+function setTabVisible(paneId, visible) {
+    AnalysisPanel.setTabVisible(paneId, visible);
 
     if (!visible) {
-        Workspaces.all().forEach(workspace => workspace.flow.hide());
+        Workspaces.all().forEach(workspace => workspace.steps.hide(paneId));
     }
 }
 
@@ -246,12 +247,12 @@ function setFlowTabVisible(visible) {
 // settings dialog renames existing nodes and edges when they change.
 const SETTING_HANDLERS = {
     autoUpdate: value => AnalysisPanel.setAutoUpdate(value),
-    showMetricsTab: value => AnalysisPanel.setTabVisible("metricsTab", value),
-    showRoutesTab: value => AnalysisPanel.setTabVisible("routesTab", value),
-    showCentralityTab: value => AnalysisPanel.setTabVisible("centralityTab", value),
-    showMatricesTab: value => AnalysisPanel.setTabVisible("matricesTab", value),
-    showSpectralTab: value => AnalysisPanel.setTabVisible("spectralTab", value),
-    showFlowTab: setFlowTabVisible,
+    showMetricsTab: value => setTabVisible("metricsTab", value),
+    showRoutesTab: value => setTabVisible("routesTab", value),
+    showCentralityTab: value => setTabVisible("centralityTab", value),
+    showMatricesTab: value => setTabVisible("matricesTab", value),
+    showSpectralTab: value => setTabVisible("spectralTab", value),
+    showFlowTab: value => setTabVisible("flowTab", value),
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
     showGrid: value => {
@@ -337,6 +338,7 @@ function initApp() {
     Workspaces.init(workspaces);
 
     AnalysisPanel.init(workspaces[0].cy, resizeCanvases);
+    StepsPanel.init(workspaces[0]);
     FlowPanel.init(workspaces[0]);
     ConfirmDialog.init();
     SettingsDialog.init(Workspaces.visible);

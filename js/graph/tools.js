@@ -70,9 +70,30 @@ const GraphTools = (() => {
         }
 
 
+        // With the directed setting on, connecting against a one-way edge (b to a along a → b) makes it go both ways.
+        function isReverseOf(edge, source) {
+            return AppSettings.get("directedEdges") && edge.data("directed") && edge.target().same(source);
+        }
+
+
+        function makeBidirectional(edge) {
+            history.record();
+            edge.data("directed", false);
+        }
+
+
         // Simple graph: no loops and no parallel edges. With the directed setting on, the edge points from source to target.
         function addEdge(source, target) {
-            if (source.same(target) || source.edgesWith(target).nonempty()) {
+            const existing = source.edgesWith(target);
+
+            if (existing.nonempty()) {
+                if (isReverseOf(existing, source)) {
+                    makeBidirectional(existing);
+                }
+                return;
+            }
+
+            if (source.same(target)) {
                 return;
             }
 

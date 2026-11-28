@@ -117,6 +117,16 @@ const ResultViews = (() => {
     };
 
 
+    // Starts the route's walkthrough on the canvas (js/analysis/steps-panel.js).
+    function stepsButton(name) {
+        const button = createElement("button", "btn btn-sm btn-outline-secondary mt-2");
+        button.type = "button";
+        button.dataset.steps = name;
+        button.append(createElement("i", "bi bi-eye me-1"), "Show the steps");
+        return button;
+    }
+
+
     function routeCard(route) {
         const card = createElement("div", "border rounded-3 p-3");
 
@@ -133,6 +143,11 @@ const ResultViews = (() => {
         }
 
         card.append(createElement("div", "small", route.reason));
+
+        if (route.steps) {
+            card.append(stepsButton(route.steps));
+        }
+
         return card;
     }
 

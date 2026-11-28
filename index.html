@@ -511,7 +511,61 @@
                     id="metricsTab"
                     role="tabpanel"
                     data-analysis="graph_properties">
+
                     <div data-result></div>
+
+                    <!-- Step by Step: walkthroughs on the canvas (js/analysis/steps-panel.js) -->
+                    <div class="mt-4">
+
+                        <h6 class="fw-semibold mb-1">
+                            Step by step
+                        </h6>
+
+                        <div class="small text-body-secondary mb-3">
+                            Watch a search work through the graph on the canvas.
+                        </div>
+
+                        <div class="d-grid gap-2">
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary text-start"
+                                data-steps="components">
+                                <i class="bi bi-diagram-3 me-1"></i>
+                                Connected components
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary text-start"
+                                data-steps="two_coloring">
+                                <i class="bi bi-circle-half me-1"></i>
+                                Bipartite check
+                            </button>
+
+                            <div class="input-group">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary text-start flex-grow-1"
+                                    data-steps="shortest_paths"
+                                    data-steps-start="stepsStart">
+                                    <i class="bi bi-signpost-split me-1"></i>
+                                    Shortest paths from
+                                </button>
+
+                                <select
+                                    class="form-select flex-grow-0 w-auto"
+                                    id="stepsStart"
+                                    aria-label="Start node for shortest paths">
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
 
@@ -632,42 +686,6 @@
                     </button>
 
                     <div id="flowResult"></div>
-
-                    <!-- Legend for the canvas colors (js/graph/canvas.js) -->
-                    <div class="small text-body-secondary mt-4">
-
-                        <div class="fw-semibold mb-1">
-                            On the canvas
-                        </div>
-
-                        <ul class="list-unstyled mb-0">
-                            <li>
-                                <span class="d-inline-block p-1 rounded-circle bg-warning me-2"></span>
-                                The vertex being scanned and the edge being checked
-                            </li>
-                            <li>
-                                <span class="d-inline-block p-1 rounded-circle bg-info me-2"></span>
-                                Labeled vertices and the edges that labeled them
-                            </li>
-                            <li>
-                                <span class="d-inline-block p-1 rounded-circle bg-success me-2"></span>
-                                The augmenting path
-                            </li>
-                            <li>
-                                <span class="d-inline-block p-1 rounded-circle bg-danger me-2"></span>
-                                The minimum cut
-                            </li>
-                            <li>
-                                <span class="d-inline-block p-1 rounded-circle bg-secondary me-2"></span>
-                                Dashed: an edge that can't be used
-                            </li>
-                            <li>
-                                <span class="badge text-bg-dark me-2">(a+, 3)</span>
-                                A vertex's label: it can get 3 more from a (+), or cancel 3 coming from a (−)
-                            </li>
-                        </ul>
-
-                    </div>
 
                 </div>
 
@@ -1437,46 +1455,51 @@
             </div>
 
 
-            <!-- Flow Labels: each vertex's temporary label during the flow steps, drawn above it (js/graph/flow-view.js) -->
+            <!-- Step Badges: temporary labels drawn above vertices during a walkthrough (js/graph/step-view.js) -->
             <div
                 class="position-absolute top-0 start-0 w-100 h-100 pe-none overflow-hidden"
-                data-role="flow-labels">
+                data-role="step-badges">
             </div>
 
 
-            <!-- Flow Steps: walks through the Flow tab's maximum flow one substep at a time (js/graph/flow-view.js) -->
+            <!-- Steps: walks through an algorithm one substep at a time (js/graph/step-view.js) -->
             <div
                 class="position-absolute bottom-0 start-0 end-0 m-3 m-md-4 pb-5 d-flex pe-none d-none"
-                data-role="flow-steps">
+                data-role="steps">
 
                 <div class="card shadow-sm small pe-auto col-12 col-md-9 col-xl-6">
 
                     <div class="card-body p-2 px-3">
 
+                        <div
+                            class="text-body-secondary text-uppercase fw-semibold"
+                            data-role="step-name">
+                        </div>
+
                         <div class="d-flex align-items-center gap-2">
 
                             <span
                                 class="fw-semibold me-auto"
-                                data-role="flow-step-title">
+                                data-role="step-title">
                             </span>
 
                             <span
                                 class="text-body-secondary text-nowrap"
-                                data-role="flow-step-count">
+                                data-role="step-count">
                             </span>
 
                             <button
                                 type="button"
                                 class="btn-close"
-                                data-role="flow-close"
-                                aria-label="Stop showing the flow steps">
+                                data-role="step-close"
+                                aria-label="Stop showing the steps">
                             </button>
 
                         </div>
 
                         <div
                             class="text-body-secondary my-1"
-                            data-role="flow-step-text">
+                            data-role="step-text">
                         </div>
 
                         <input
@@ -1484,7 +1507,7 @@
                             type="range"
                             min="0"
                             aria-label="Substep"
-                            data-role="flow-scrubber">
+                            data-role="step-scrubber">
 
                         <div class="d-flex align-items-center gap-2">
 
@@ -1493,7 +1516,7 @@
                                 <button
                                     type="button"
                                     class="btn btn-outline-secondary"
-                                    data-role="flow-previous-step"
+                                    data-role="step-previous-step"
                                     title="Previous step">
                                     <i class="bi bi-chevron-double-left"></i>
                                 </button>
@@ -1501,7 +1524,7 @@
                                 <button
                                     type="button"
                                     class="btn btn-outline-secondary"
-                                    data-role="flow-previous"
+                                    data-role="step-previous"
                                     title="Previous substep">
                                     <i class="bi bi-chevron-left"></i>
                                 </button>
@@ -1509,7 +1532,7 @@
                                 <button
                                     type="button"
                                     class="btn btn-outline-secondary"
-                                    data-role="flow-next"
+                                    data-role="step-next"
                                     title="Next substep">
                                     <i class="bi bi-chevron-right"></i>
                                 </button>
@@ -1517,18 +1540,23 @@
                                 <button
                                     type="button"
                                     class="btn btn-outline-secondary"
-                                    data-role="flow-next-step"
+                                    data-role="step-next-step"
                                     title="Next step">
                                     <i class="bi bi-chevron-double-right"></i>
                                 </button>
 
                             </div>
 
-                            <span class="ms-auto text-nowrap">
-                                Flow
-                                <strong data-role="flow-total"></strong>
-                            </span>
+                            <strong
+                                class="ms-auto text-nowrap"
+                                data-role="step-status">
+                            </strong>
 
+                        </div>
+
+                        <div
+                            class="d-none d-md-flex flex-wrap column-gap-3 text-body-secondary mt-2"
+                            data-role="step-legend">
                         </div>
 
                     </div>
@@ -1791,7 +1819,7 @@
 
                     <p class="small text-body-secondary mb-4">
                         Select a single node or edge to rename it. Edges also take a value, which the analysis uses as a weight, a direction (both ways or one way), and a flow and capacity, shown as (flow, capacity) with _ for a blank.
-                        Graphs are simple: no loops or duplicate edges. Settings can make new edges directed.
+                        Graphs are simple: no loops or duplicate edges. Settings can make new edges directed; then connecting two nodes against a one-way edge makes it go both ways.
                     </p>
 
                     <!-- Header Buttons -->
@@ -1824,7 +1852,7 @@
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
                             <strong>Analyze:</strong>
                             metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. These tabs ignore edge directions.
-                            The Flow tab finds the maximum flow from a source to a sink and walks through it on the canvas: each step labels vertices (their labels appear above them) and increases the flow along an augmenting path, with colors for the vertices and edges in use. On phones the panel closes so you can see the steps.
+                            Some algorithms can be watched step by step on the canvas, with colors for the vertices and edges in use and temporary values above vertices: Euler routes (Fleury's algorithm) and Hamilton routes (backtracking) from Show the steps in Routes; connected components, the bipartite check and shortest paths (Dijkstra) from Step by step in Metrics; and the maximum flow in the Flow tab, which labels vertices and increases the flow along augmenting paths. Use the arrows or the slider on the card to move through the steps. On phones the panel closes so you can see them.
                         </li>
                     </ul>
 
@@ -1986,12 +2014,13 @@
     <script defer src="js/graph/tools.js?v=202611180049"></script>
     <script defer src="js/graph/inspector.js?v=202611180049"></script>
     <script defer src="js/graph/fiedler-view.js?v=202611180049"></script>
-    <script defer src="js/graph/flow-view.js?v=202611180049"></script>
+    <script defer src="js/graph/step-view.js?v=202611180049"></script>
     <script defer src="js/graph/summary.js?v=202611180049"></script>
     <script defer src="js/graph/workspace.js?v=202611180049"></script>
     <script defer src="js/analysis/python-engine.js?v=202611180049"></script>
     <script defer src="js/analysis/result-views.js?v=202611180049"></script>
     <script defer src="js/analysis/analysis-panel.js?v=202611180049"></script>
+    <script defer src="js/analysis/steps-panel.js?v=202611180049"></script>
     <script defer src="js/analysis/flow-panel.js?v=202611180049"></script>
     <script defer src="js/graph/graph-data.js?v=202611180049"></script>
     <script defer src="js/notify.js?v=202611180049"></script>
