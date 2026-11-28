@@ -233,6 +233,19 @@ function updateGridSnapping() {
 }
 
 
+// Two-way edges get an arrow at each end while directed edges are on; turning the setting off makes every edge undirected.
+// At startup (applyAll) nothing is drawn yet, so this only changes edges when the setting is switched off.
+function setDirectedEdges(enabled) {
+    Workspaces.all().forEach(workspace => {
+        workspace.canvas.setTwoWayArrows(enabled);
+
+        if (!enabled) {
+            workspace.tools.makeAllUndirected();
+        }
+    });
+}
+
+
 // Hiding a tab also ends a walkthrough on the canvas that it started.
 function setTabVisible(paneId, visible) {
     AnalysisPanel.setTabVisible(paneId, visible);
@@ -253,6 +266,7 @@ const SETTING_HANDLERS = {
     showMatricesTab: value => setTabVisible("matricesTab", value),
     showSpectralTab: value => setTabVisible("spectralTab", value),
     showFlowTab: value => setTabVisible("flowTab", value),
+    directedEdges: setDirectedEdges,
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
     showGrid: value => {

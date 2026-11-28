@@ -63,7 +63,11 @@ Select a single node or edge and a small panel appears in the top-left of the ca
 - **Nodes:** you can rename them.
 - **Edges:** you can give them a name, a numeric value, a direction, a flow and a capacity.
 - **Values are weights:** they're used in the analysis. Blank values count as 1.
-- **Direction:** **Both ways** (undirected), or pointing either way between its two nodes; directed edges have an arrow. With **New edges are directed** on in Settings, a new edge points from the node you start at to the one you end at, and connecting two nodes against an existing one-way edge (from b to a along a → b) makes that edge go both ways.
+- **Direction:** **Both ways** (undirected), or pointing either way between its two nodes; directed edges have an arrow. With **New edges are directed** on in Settings:
+  - A new edge points from the node you start at to the one you end at.
+  - Edges that go both ways have an arrow at each end.
+  - Connecting two nodes that already share an edge redirects it: against a one-way edge (from b to a along a → b) it goes both ways, and along a two-way edge it points only the new way.
+  - Turning the setting off makes every edge undirected (undo brings the directions back).
 - **Flow and capacity:** shown on the edge as the ordered pair (flow, capacity), with `_` for a blank: a blank flow is 0 and a blank capacity has no limit. The Flow tab uses them.
 
 ### Analysis
@@ -79,7 +83,7 @@ Click **Analyze** to open the analysis panel. Results are calculated when the pa
 | **Spectral** | Eigenvalues and unit eigenvectors of the adjacency, Laplacian and normalized Laplacian matrices |
 | **Flow** | The maximum flow from a source to a sink, its augmenting paths and a minimum cut, worked out step by step on the canvas |
 
-All tabs but Flow ignore edge directions, and say so when the graph has directed edges.
+With directed edges, the adjacency, degree (out-degrees), Laplacian (D − A), normalized Laplacian (the random-walk Laplacian I − D⁻¹A), oriented incidence and distance matrices follow the directions: a one-way edge counts one way and a two-way edge both ways, and a note under the matrix says how. The other results ignore edge directions (except Flow), and say so when the graph has directed edges.
 
 How edge values are used depends on the measure:
 
@@ -165,7 +169,7 @@ Settings are saved in your browser and come back when you reopen the page.
 - **Applying changes:** changes apply when you press **Save**; **Cancel** discards them.
 - **Analysis:** turn automatic updates on or off (off by default), since recalculating after every edit can slow the page down on large graphs. The Flow tab only runs when you ask. Choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral, Flow) appear in the analysis panel; hidden tabs are never calculated, and hiding Flow ends its walkthrough.
 - **Names:** default names for new nodes and edges: numbers (`1, 2`), letters (`a, b`), capitals (`A, B`), or a prefix of your choice (`v1, v2`, `e1, e2`). Edges can also have no name. Changing a style offers to rename the existing nodes or edges.
-- **Edges:** make new edges directed, from the first node to the second (off by default).
+- **Edges:** make new edges directed, from the first node to the second (off by default). Turning it off makes every edge undirected.
 - **Appearance:** labels, the node and edge counts over the canvas, the dot grid, and dark mode.
 - **Grid snapping:** new and moved nodes land on the grid's dots. Turning it on moves the existing nodes onto the grid (undo puts them back); turning it off leaves every node where it is. It is only available while the grid is shown, and hiding the grid turns it off.
 - **Fiedler vector:** color the nodes by the Fiedler vector (the Laplacian eigenvector for the second-smallest eigenvalue λ₂), and show its values in the canvas's top-right corner.
@@ -194,7 +198,7 @@ The layout works down to small phones such as the iPhone SE.
 index.html               Page layout
 css/style.css            Custom styles (theme colors, tool rail, canvas grid, analysis panel)
 js/main.js               Starts the app and connects the controls
-js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, inspector, Fiedler view, step-by-step walkthroughs
+js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, edge directions, inspector, Fiedler view, step-by-step walkthroughs
 js/workspaces.js         One or two workspaces, and which is active
 js/analysis/             Python engine, analysis panel, result views, step-by-step buttons, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications

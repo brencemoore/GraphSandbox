@@ -1819,7 +1819,7 @@
 
                     <p class="small text-body-secondary mb-4">
                         Select a single node or edge to rename it. Edges also take a value, which the analysis uses as a weight, a direction (both ways or one way), and a flow and capacity, shown as (flow, capacity) with _ for a blank.
-                        Graphs are simple: no loops or duplicate edges. Settings can make new edges directed; then connecting two nodes against a one-way edge makes it go both ways.
+                        Graphs are simple: no loops or duplicate edges. Settings can make new edges directed. Then two-way edges have an arrow at each end, and connecting two nodes that already share an edge redirects it: against a one-way edge it goes both ways, along a two-way edge it points the new way. Turning the setting off makes every edge undirected.
                     </p>
 
                     <!-- Header Buttons -->
@@ -1851,7 +1851,7 @@
                         <li>
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
                             <strong>Analyze:</strong>
-                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. These tabs ignore edge directions.
+                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. With directed edges, the adjacency, degree, Laplacian, oriented incidence and distance matrices follow the directions; the other results ignore them.
                             Some algorithms can be watched step by step on the canvas, with colors for the vertices and edges in use and temporary values above vertices: Euler routes (Fleury's algorithm) and Hamilton routes (backtracking) from Show the steps in Routes; connected components, the bipartite check and shortest paths (Dijkstra) from Step by step in Metrics; and the maximum flow in the Flow tab, which labels vertices and increases the flow along augmenting paths. Use the arrows or the slider on the card to move through the steps. On phones the panel closes so you can see them.
                         </li>
                     </ul>
@@ -2012,6 +2012,7 @@
     <script defer src="js/graph/canvas.js?v=202611180049"></script>
     <script defer src="js/graph/history.js?v=202611180049"></script>
     <script defer src="js/graph/tools.js?v=202611180049"></script>
+    <script defer src="js/graph/edge-direction.js?v=202611180049"></script>
     <script defer src="js/graph/inspector.js?v=202611180049"></script>
     <script defer src="js/graph/fiedler-view.js?v=202611180049"></script>
     <script defer src="js/graph/step-view.js?v=202611180049"></script>

@@ -157,37 +157,21 @@ const Inspector = (() => {
 
 
         // Direction
-        // Cytoscape cannot swap an edge's ends, so pointing it the other way replaces it with a reversed copy (same id and data).
-
-        function reverse(edge) {
-            const data = { ...edge.data(), source: edge.data("target"), target: edge.data("source") };
-
-            edge.remove();
-            return cy.add({ group: "edges", data, selected: true });
-        }
-
 
         function setDirection(direction) {
-            const current = directionOf(element);
-
-            if (direction === current) {
+            if (direction === directionOf(element)) {
                 return;
             }
 
             history.record();
 
             if (direction === "both") {
-                element.data("directed", false);
+                EdgeDirection.makeTwoWay(element);
                 return;
             }
 
-            const pointsFromFirst = element.source().same(endsInOrder(element)[0]);
-
-            if (pointsFromFirst !== (direction === "first")) {
-                element = reverse(element);
-            }
-
-            element.data("directed", true);
+            const [first, second] = endsInOrder(element);
+            element = EdgeDirection.pointFrom(cy, element, direction === "first" ? first : second);
         }
 
 

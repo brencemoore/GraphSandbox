@@ -89,6 +89,30 @@ const GraphCanvas = (() => {
                     "target-arrow-shape": "triangle",
                 },
             },
+        ];
+    }
+
+
+    // With directed edges on, an edge that goes both ways has an arrow at each end.
+    function twoWayStyles(twoWayArrows) {
+        if (!twoWayArrows) {
+            return [];
+        }
+
+        return [
+            {
+                selector: "edge[!directed]",
+                style: {
+                    "source-arrow-shape": "triangle",
+                    "target-arrow-shape": "triangle",
+                },
+            },
+        ];
+    }
+
+
+    function selectionStyles(colors) {
+        return [
             {
                 selector: "node:selected",
                 style: {
@@ -208,10 +232,12 @@ const GraphCanvas = (() => {
     }
 
 
-    function buildStyle(labelsVisible) {
+    function buildStyle(labelsVisible, twoWayArrows) {
         const colors = themeColors();
         return [
             ...baseStyles(colors, labelsVisible),
+            ...twoWayStyles(twoWayArrows),
+            ...selectionStyles(colors),
             ...colorStyles(),
             ...stepStyles(colors),
             ...hoverStyles(colors),
@@ -224,11 +250,12 @@ const GraphCanvas = (() => {
 
     function create(container) {
         let labelsVisible = true;
+        let twoWayArrows = false;
         let snapping = false;
 
         const cy = cytoscape({
             container,
-            style: buildStyle(labelsVisible),
+            style: buildStyle(labelsVisible, twoWayArrows),
             layout: { name: "preset" },
             minZoom: 0.2,
             maxZoom: 4,
@@ -238,12 +265,18 @@ const GraphCanvas = (() => {
         // Styling
 
         function refreshStyle() {
-            cy.style(buildStyle(labelsVisible));
+            cy.style(buildStyle(labelsVisible, twoWayArrows));
         }
 
 
         function setLabelsVisible(visible) {
             labelsVisible = visible;
+            refreshStyle();
+        }
+
+
+        function setTwoWayArrows(visible) {
+            twoWayArrows = visible;
             refreshStyle();
         }
 
@@ -371,6 +404,7 @@ const GraphCanvas = (() => {
             cy,
             refreshStyle,
             setLabelsVisible,
+            setTwoWayArrows,
             setNodeColors,
             setGridVisible,
             setSnapToGrid,

@@ -1,7 +1,8 @@
 """Graph analysis functions called from the browser through Pyodide.
 
 The browser sends {"nodes": [{"id", "label"}], "edges": [{"source", "target", "name", "value", "directed", ...}]}.
-Edge directions are ignored here (only the Flow tab, py/graph_flow.py, uses them); results say so.
+Edge directions are ignored here, except by the matrices in DIRECTED_ANALYSES (and the Flow tab,
+py/graph_flow.py); results say so. Those matrices treat a directed edge as one way and the rest as two-way.
 Every analysis takes the NetworkX graph and returns one of these result kinds:
 
 - table:      {"kind", "title", "columns": [str], "rows": [[label, value, ...]]}
@@ -38,6 +39,12 @@ DISTANCE_NOTE = "Edge values are used as distances (blank = 1)."
 UNWEIGHTED_NOTE = "Counts edges; edge values are not used."
 PROPERTIES_NOTE = "Diameter, radius and algebraic connectivity use edge values (blank = 1)."
 DIRECTIONS_NOTE = "Edge directions are ignored here."
+ROW_TO_COLUMN_NOTE = "Rows are where edges start and columns where they end; two-way edges count both ways."
+OUT_DEGREE_NOTE = "Uses out-degrees: the edges leaving each node, with two-way edges leaving both ends."
+LAPLACIAN_NOTE = "D − A with out-degrees, rows to columns; two-way edges count both ways."
+NORMALIZED_LAPLACIAN_NOTE = "I − D⁻¹A with out-degrees (the random-walk Laplacian); two-way edges count both ways."
+DIRECTED_DISTANCE_NOTE = "Distances from each row to each column, following edge directions; two-way edges go both ways."
+ORIENTATION_NOTE = "Each edge is −1 where it starts and +1 where it ends; two-way edges use the way they were drawn."
 FIEDLER_DIRECTIONS_NOTE = "Directions ignored"
 
 
@@ -64,6 +71,17 @@ def edge_label(graph, edge):
 
 def is_weighted(graph):
     return graph.graph["weighted"]
+
+
+def has_directed_edges(graph):
+    return graph.graph["directed_edges"]
+
+
+def with_direction_note(result, graph, note):
+    """Adds a note about edge directions to a result when the graph has directed edges."""
+    if has_directed_edges(graph):
+        result["note"] = f"{result['note']} {note}" if "note" in result else note
+    return result
 
 
 def with_note(result, graph, note):
@@ -166,12 +184,57 @@ def normalized_laplacian(graph):
     return nx.normalized_laplacian_matrix(graph, nodelist=vertices(graph), weight=WEIGHT).toarray()
 
 
+def drawn_way(graph, edge):
+    """The edge's ends in the order it was drawn (for a directed edge, the way it points)."""
+    a, b = edge
+    return (a, b) if graph.edges[edge]["tail"] == a else (b, a)
+
+
 def incidence(graph, oriented):
-    edges = list(graph.edges)
+    edges = [drawn_way(graph, edge) for edge in graph.edges]
     matrix = nx.incidence_matrix(
         graph, nodelist=vertices(graph), edgelist=edges, oriented=oriented, weight=WEIGHT,
     ).toarray()
     return matrix, [edge_label(graph, edge) for edge in edges]
+
+
+# Directed Matrices
+
+def arcs(graph):
+    """The graph as a NetworkX DiGraph: directed edges one way, the rest both ways."""
+    digraph = nx.DiGraph()
+    digraph.add_nodes_from(graph.nodes(data=True))
+
+    for edge in graph.edges:
+        tail, head = drawn_way(graph, edge)
+        weight = graph.edges[edge][WEIGHT]
+        digraph.add_edge(tail, head, weight=weight)
+
+        if not graph.edges[edge]["directed"]:
+            digraph.add_edge(head, tail, weight=weight)
+
+    return digraph
+
+
+def directed_adjacency(graph):
+    return nx.to_numpy_array(arcs(graph), nodelist=vertices(graph), weight=WEIGHT)
+
+
+def out_degree_matrix(graph):
+    return np.diag(directed_adjacency(graph).sum(axis=1))
+
+
+def directed_laplacian(graph):
+    adjacency_matrix = directed_adjacency(graph)
+    return np.diag(adjacency_matrix.sum(axis=1)) - adjacency_matrix
+
+
+def random_walk_laplacian(graph):
+    """I − D⁻¹A; a node with no edges leaving it gets a row of zeros, like an isolated node."""
+    adjacency_matrix = directed_adjacency(graph)
+    degrees = adjacency_matrix.sum(axis=1)
+    inverse = np.divide(1.0, degrees, out=np.zeros_like(degrees), where=degrees != 0)
+    return np.diag((degrees != 0).astype(float)) - inverse[:, None] * adjacency_matrix
 
 
 def square_matrix_result(title, graph, matrix, note):
@@ -179,27 +242,43 @@ def square_matrix_result(title, graph, matrix, note):
     return with_note(matrix_result(title, matrix, labels, labels), graph, note)
 
 
+def undirected_degree_matrix(graph):
+    return np.diag([degree for _, degree in graph.degree(vertices(graph), weight=WEIGHT)])
+
+
+# With directed edges, these matrices use their directed form and say how.
+def directed_or_undirected(graph, title, directed_matrix, undirected_matrix, direction_note):
+    if not has_directed_edges(graph):
+        return square_matrix_result(title, graph, undirected_matrix(graph), STRENGTH_NOTE)
+
+    result = square_matrix_result(title, graph, directed_matrix(graph), STRENGTH_NOTE)
+    return with_direction_note(result, graph, direction_note)
+
+
 def adjacency_matrix(graph):
-    return square_matrix_result("Adjacency Matrix", graph, adjacency(graph), STRENGTH_NOTE)
+    return directed_or_undirected(graph, "Adjacency Matrix", directed_adjacency, adjacency, ROW_TO_COLUMN_NOTE)
 
 
 def degree_matrix(graph):
-    degrees = [degree for _, degree in graph.degree(vertices(graph), weight=WEIGHT)]
-    return square_matrix_result("Degree Matrix", graph, np.diag(degrees), STRENGTH_NOTE)
+    return directed_or_undirected(graph, "Degree Matrix", out_degree_matrix, undirected_degree_matrix, OUT_DEGREE_NOTE)
 
 
 def laplacian_matrix(graph):
-    return square_matrix_result("Laplacian Matrix", graph, laplacian(graph), STRENGTH_NOTE)
+    return directed_or_undirected(graph, "Laplacian Matrix", directed_laplacian, laplacian, LAPLACIAN_NOTE)
 
 
 def normalized_laplacian_matrix(graph):
-    return square_matrix_result("Normalized Laplacian Matrix", graph, normalized_laplacian(graph), STRENGTH_NOTE)
+    return directed_or_undirected(
+        graph, "Normalized Laplacian Matrix", random_walk_laplacian, normalized_laplacian, NORMALIZED_LAPLACIAN_NOTE,
+    )
 
 
 def distance_matrix(graph):
     require_nonnegative_weights(graph)
-    matrix = nx.floyd_warshall_numpy(graph, nodelist=vertices(graph), weight=WEIGHT)
-    return square_matrix_result("Distance Matrix", graph, matrix, DISTANCE_NOTE)
+    paths = arcs(graph) if has_directed_edges(graph) else graph
+    matrix = nx.floyd_warshall_numpy(paths, nodelist=vertices(graph), weight=WEIGHT)
+    result = square_matrix_result("Distance Matrix", graph, matrix, DISTANCE_NOTE)
+    return with_direction_note(result, graph, DIRECTED_DISTANCE_NOTE)
 
 
 def incidence_matrix(graph):
@@ -211,7 +290,7 @@ def incidence_matrix(graph):
 def oriented_incidence_matrix(graph):
     matrix, edge_labels = incidence(graph, oriented=True)
     result = matrix_result("Oriented Incidence Matrix", matrix, vertex_labels(graph), edge_labels)
-    return with_note(result, graph, STRENGTH_NOTE)
+    return with_direction_note(with_note(result, graph, STRENGTH_NOTE), graph, ORIENTATION_NOTE)
 
 
 # Spectra
@@ -453,6 +532,13 @@ ANALYSES = {
 }
 
 
+# These follow edge directions themselves, so they don't get the note that directions are ignored.
+DIRECTED_ANALYSES = {
+    "adjacency_matrix", "degree_matrix", "laplacian_matrix", "normalized_laplacian_matrix",
+    "oriented_incidence_matrix", "distance_matrix",
+}
+
+
 def build_graph(graph_data):
     graph = nx.Graph()
     graph.graph["weighted"] = any(edge["value"] is not None for edge in graph_data["edges"])
@@ -463,7 +549,10 @@ def build_graph(graph_data):
 
     for edge in graph_data["edges"]:
         weight = 1 if edge["value"] is None else edge["value"]
-        graph.add_edge(edge["source"], edge["target"], id=edge.get("id"), name=edge["name"], weight=weight)
+        graph.add_edge(
+            edge["source"], edge["target"], id=edge.get("id"), name=edge["name"], weight=weight,
+            tail=edge["source"], directed=bool(edge.get("directed")),
+        )
 
     return graph
 
@@ -493,6 +582,7 @@ def run_analysis(name, graph_json):
         return json.dumps({"error": "Add at least one node to analyze the graph."})
 
     try:
-        return json.dumps(with_directions_note(ANALYSES[name](graph), graph))
+        result = ANALYSES[name](graph)
+        return json.dumps(result if name in DIRECTED_ANALYSES else with_directions_note(result, graph))
     except Exception as error:  # NetworkX errors are shown in the panel instead of crashing
         return json.dumps({"error": str(error)})

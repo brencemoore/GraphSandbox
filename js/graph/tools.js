@@ -70,15 +70,20 @@ const GraphTools = (() => {
         }
 
 
-        // With the directed setting on, connecting against a one-way edge (b to a along a → b) makes it go both ways.
-        function isReverseOf(edge, source) {
-            return AppSettings.get("directedEdges") && edge.data("directed") && edge.target().same(source);
-        }
+        // With the directed setting on, connecting two nodes that already share an edge redirects it:
+        // against a one-way edge (b to a along a → b) it goes both ways; along a two-way edge it points the new way.
+        function redirectEdge(edge, source) {
+            if (!AppSettings.get("directedEdges")) {
+                return;
+            }
 
-
-        function makeBidirectional(edge) {
-            history.record();
-            edge.data("directed", false);
+            if (edge.data("directed") && edge.target().same(source)) {
+                history.record();
+                EdgeDirection.makeTwoWay(edge);
+            } else if (!edge.data("directed")) {
+                history.record();
+                EdgeDirection.pointFrom(cy, edge, source);
+            }
         }
 
 
@@ -87,9 +92,7 @@ const GraphTools = (() => {
             const existing = source.edgesWith(target);
 
             if (existing.nonempty()) {
-                if (isReverseOf(existing, source)) {
-                    makeBidirectional(existing);
-                }
+                redirectEdge(existing, source);
                 return;
             }
 
@@ -174,6 +177,17 @@ const GraphTools = (() => {
 
         function renameEdges() {
             return renameAll(cy.edges(), "name", AppSettings.get("edgeNames"), AppSettings.get("edgePrefix"), () => "");
+        }
+
+
+        // Called when the directed setting is turned off; undo brings the directions back.
+        function makeAllUndirected() {
+            const directed = cy.edges("[?directed]");
+
+            if (directed.nonempty()) {
+                history.record();
+                directed.forEach(EdgeDirection.makeTwoWay);
+            }
         }
 
 
@@ -509,6 +523,7 @@ const GraphTools = (() => {
             renameNodes,
             renameEdges,
             snapAllToGrid,
+            makeAllUndirected,
             undo,
             redo,
         };
