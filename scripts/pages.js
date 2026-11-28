@@ -1,13 +1,15 @@
 // Feature Pages
 // The content of the pages that scripts/build-pages.js writes, one folder per page (e.g. max-flow/).
 // Each page explains one tool and links into the app with it open (see js/start-link.js):
-// "open" shows an example graph, "empty" starts from a blank canvas. Text may use <strong> and <em>.
+// "open" shows an example graph, "empty" starts from a blank canvas; navLabel names the page in the header.
+// Text may use <strong> and <em>.
 
 const SITE = "https://brencemoore.github.io/GraphSandbox/";
 
 const PAGES = [
     {
         slug: "max-flow",
+        navLabel: "Maximum flow",
         title: "Maximum Flow Calculator with Steps",
         heading: "Maximum flow calculator, step by step",
         description: "Draw a flow network, set edge capacities and find the maximum flow from source to sink. "
@@ -44,6 +46,7 @@ const PAGES = [
     },
     {
         slug: "euler-path",
+        navLabel: "Euler paths",
         title: "Euler Path and Circuit Finder",
         heading: "Euler path and circuit finder",
         description: "Check whether a graph has an Euler path (trail) or Euler circuit, find one, and step through Fleury's algorithm. "
@@ -78,6 +81,7 @@ const PAGES = [
     },
     {
         slug: "hamilton-cycle",
+        navLabel: "Hamilton paths",
         title: "Hamilton Path and Cycle Finder",
         heading: "Hamilton path and cycle finder",
         description: "Check whether a graph has a Hamilton path or Hamilton cycle, find one, and step through the backtracking search. "
@@ -112,6 +116,7 @@ const PAGES = [
     },
     {
         slug: "graph-isomorphism",
+        navLabel: "Isomorphism",
         title: "Graph Isomorphism Checker",
         heading: "Graph isomorphism checker",
         description: "Draw two graphs and check whether they are isomorphic. Get the node mapping, or the invariant that proves they differ. "

@@ -141,6 +141,13 @@ function resizeCanvases() {
 }
 
 
+// The Analyze button tells assistive tech whether the panel it controls is open.
+function onAnalysisPanelChange() {
+    document.getElementById("toggleAnalysis").setAttribute("aria-expanded", String(AnalysisPanel.isOpen()));
+    resizeCanvases();
+}
+
+
 // The counts over each canvas follow the setting; with two workspaces the workspace bar shows them instead.
 function updateWorkspaceHeaders() {
     const visible = AppSettings.get("showCounts") && !Workspaces.isSplit();
@@ -327,6 +334,7 @@ function setPythonStatus(state) {
     const status = PYTHON_STATUS[state];
     document.getElementById("pythonStatusDot").className = `p-1 rounded-circle d-inline-block ${status.color}`;
     document.getElementById("pythonStatusText").textContent = status.text;
+    document.getElementById("pythonStatusAnnouncement").textContent = status.text;
     document.getElementById("pythonStatus").title = status.text;
 }
 
@@ -387,7 +395,7 @@ function initApp() {
     const workspaces = createWorkspaces();
     Workspaces.init(workspaces);
 
-    AnalysisPanel.init(workspaces[0].cy, resizeCanvases);
+    AnalysisPanel.init(workspaces[0].cy, onAnalysisPanelChange);
     StepsPanel.init(workspaces[0]);
     FlowPanel.init(workspaces[0]);
     ConfirmDialog.init();

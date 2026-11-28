@@ -175,11 +175,13 @@ The graph isn't stored anywhere else, so the browser warns you before closing or
 
 ### Help
 
-The **?** button in the header (on phones: the File menu → **Help & about**) gives a short guide to the tools, the header buttons and comparing two graphs, and links to the guide pages.
+The **Help** menu in the header (on phones: the File menu) opens **Help & about**, a short guide to the tools, the header buttons and comparing two graphs, and links to the guide pages.
+
+Every header button has a name screen readers announce, Analyze says whether its panel is open, the Python status is read out as it changes, and the first Tab stop is a link that skips to the drawing tools.
 
 ### Guide Pages and Start Links
 
-Short pages explain the maximum flow, Euler route, Hamilton route and isomorphism tools, each with a button that opens the app straight onto that tool:
+Short pages explain the maximum flow, Euler route, Hamilton route and isomorphism tools, each with a button that opens the app straight onto that tool. They link to each other in their header, and the app links to them from its Help menu:
 
 - [Maximum flow, step by step](https://brencemoore.github.io/GraphSandbox/max-flow/)
 - [Euler paths and circuits](https://brencemoore.github.io/GraphSandbox/euler-path/)

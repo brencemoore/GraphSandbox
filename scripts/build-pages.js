@@ -140,12 +140,35 @@ ${indent(links, 8)}
 }
 
 
+// The header's guide links; the current page is marked for screen readers and shown as active.
+function guideLinks(page) {
+    return PAGES.map(other => {
+        const current = other === page;
+        return `<li class="nav-item">
+    <a
+        class="nav-link px-2 text-nowrap${current ? " active fw-semibold text-accent" : " text-body-secondary"}"
+        href="../${other.slug}/"${current ? `\n        aria-current="page"` : ""}>
+        ${other.navLabel}
+    </a>
+</li>`;
+    }).join("\n");
+}
+
+
 function body(page) {
     return `<body class="bg-body">
 
+    <!-- Skip Link: the first stop for keyboard users -->
+    <a
+        class="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-body border rounded shadow-sm z-3"
+        href="#content">
+        Skip to content
+    </a>
+
     <!-- Header -->
     <header class="border-bottom">
-        <nav class="container d-flex align-items-center gap-2 py-3">
+        <div class="container d-flex flex-wrap align-items-center gap-2 gap-md-3 py-3">
+
             <a
                 class="d-flex align-items-center gap-2 fs-5 fw-semibold text-body text-decoration-none"
                 href="../">
@@ -154,12 +177,30 @@ function body(page) {
                     aria-hidden="true"></i>
                 <span>Graph<span class="text-accent">Sandbox</span></span>
             </a>
-        </nav>
+
+            <a
+                class="btn btn-accent btn-sm ms-auto order-md-last"
+                href="../">
+                Open ${APP_NAME}
+            </a>
+
+            <nav
+                class="col-12 col-md-auto"
+                aria-label="Guides">
+                <ul class="nav flex-nowrap overflow-x-auto">
+${indent(guideLinks(page), 20)}
+                </ul>
+            </nav>
+
+        </div>
     </header>
 
 
     <!-- Content -->
-    <main class="container py-5">
+    <main
+        class="container py-5"
+        id="content"
+        tabindex="-1">
         <div class="row"><div class="col-lg-8 mx-auto">
 
             <h1 class="fw-semibold mb-3">${page.heading}</h1>

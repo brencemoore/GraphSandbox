@@ -224,6 +224,6 @@ const AnalysisPanel = (() => {
     }
 
 
-    return { init, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler, refreshTab, openTab };
+    return { init, isOpen, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler, refreshTab, openTab };
 
 })();
