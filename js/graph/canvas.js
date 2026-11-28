@@ -28,7 +28,21 @@ const GraphCanvas = (() => {
             accent: cssVariable("--gs-accent"),
             accentHover: cssVariable("--gs-accent-hover"),
             accentSubtle: cssVariable("--gs-accent-subtle"),
+            source: cssVariable("--bs-primary"),
+            current: cssVariable("--bs-warning"),
+            currentSubtle: cssVariable("--bs-warning-bg-subtle"),
+            labeled: cssVariable("--bs-info"),
+            labeledSubtle: cssVariable("--bs-info-bg-subtle"),
+            path: cssVariable("--bs-success"),
+            pathSubtle: cssVariable("--bs-success-bg-subtle"),
+            cut: cssVariable("--bs-danger"),
         };
+    }
+
+
+    // A walkthrough (e.g. the Flow tab's) can show its own edge label, kept in the edge's scratch.
+    function edgeLabel(labelsVisible) {
+        return edge => edge.scratch("flowLabel") ?? (labelsVisible ? GraphNaming.edgeLabel(edge) : "");
     }
 
 
@@ -57,12 +71,21 @@ const GraphCanvas = (() => {
                     "width": 2,
                     "line-color": colors.edge,
                     "curve-style": "straight",
-                    "label": labelsVisible ? GraphNaming.edgeLabel : "",
+                    "label": edgeLabel(labelsVisible),
                     "color": colors.text,
                     "font-size": 12,
                     "text-background-color": colors.background,
                     "text-background-opacity": 1,
                     "text-background-padding": 2,
+                    "target-arrow-color": colors.edge,
+                    "source-arrow-color": colors.edge,
+                    "arrow-scale": 1.3,
+                },
+            },
+            {
+                selector: "edge[?directed]",
+                style: {
+                    "target-arrow-shape": "triangle",
                 },
             },
             {
@@ -78,6 +101,8 @@ const GraphCanvas = (() => {
                 style: {
                     "width": 3,
                     "line-color": colors.accent,
+                    "target-arrow-color": colors.accent,
+                    "source-arrow-color": colors.accent,
                 },
             },
         ];
@@ -94,6 +119,45 @@ const GraphCanvas = (() => {
                     "color": node => node.scratch("color").text,
                 },
             },
+        ];
+    }
+
+
+    // Flow walkthrough (js/graph/flow-view.js): the vertex being scanned and the edge being checked are
+    // yellow, labeled vertices and the edges that labeled them blue, the augmenting path green and the
+    // minimum cut red. Edges that cannot be used are dashed. Arrows show which way undirected edges carry flow.
+    function edgeHighlight(color) {
+        return {
+            "width": 4,
+            "line-color": color,
+            "target-arrow-color": color,
+            "source-arrow-color": color,
+        };
+    }
+
+
+    function nodeHighlight(border, fill) {
+        return {
+            "border-width": 3,
+            "border-color": border,
+            "background-color": fill,
+        };
+    }
+
+
+    function flowStyles(colors) {
+        return [
+            { selector: "node.flow-labeled", style: nodeHighlight(colors.labeled, colors.labeledSubtle) },
+            { selector: "node.flow-path", style: nodeHighlight(colors.path, colors.pathSubtle) },
+            { selector: "node.flow-scanning", style: nodeHighlight(colors.current, colors.currentSubtle) },
+            { selector: "node.flow-source, node.flow-sink", style: { "border-width": 5, "border-style": "double" } },
+            { selector: "edge.flow-forward", style: { "target-arrow-shape": "triangle", "source-arrow-shape": "none" } },
+            { selector: "edge.flow-backward", style: { "target-arrow-shape": "none", "source-arrow-shape": "triangle" } },
+            { selector: "edge.flow-labeling", style: edgeHighlight(colors.labeled) },
+            { selector: "edge.flow-path", style: edgeHighlight(colors.path) },
+            { selector: "edge.flow-cut", style: edgeHighlight(colors.cut) },
+            { selector: "edge.flow-examining", style: edgeHighlight(colors.current) },
+            { selector: "edge.flow-skipped", style: { ...edgeHighlight(colors.edge), "line-style": "dashed" } },
         ];
     }
 
@@ -144,7 +208,13 @@ const GraphCanvas = (() => {
 
     function buildStyle(labelsVisible) {
         const colors = themeColors();
-        return [...baseStyles(colors, labelsVisible), ...colorStyles(), ...hoverStyles(colors), ...connectStyles(colors)];
+        return [
+            ...baseStyles(colors, labelsVisible),
+            ...colorStyles(),
+            ...flowStyles(colors),
+            ...hoverStyles(colors),
+            ...connectStyles(colors),
+        ];
     }
 
 

@@ -6,7 +6,12 @@ const AppSettings = (() => {
     const STORAGE_KEY = "graphsandbox.settings";
 
     const DEFAULTS = {
-        autoUpdate: false,
+        autoUpdateMetrics: false,
+        autoUpdateRoutes: false,
+        autoUpdateCentrality: false,
+        autoUpdateMatrices: false,
+        autoUpdateSpectral: false,
+        directedEdges: false,
         nodeNames: "numbers",
         nodePrefix: "v",
         edgeNames: "none",

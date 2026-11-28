@@ -71,15 +71,24 @@ const GraphNaming = (() => {
     }
 
 
+    // (flow, capacity), with _ for a blank; empty when both are blank.
+    function flowPair(flow, capacity) {
+        if (!flow && !capacity) {
+            return "";
+        }
+
+        return `(${flow || "_"}, ${capacity || "_"})`;
+    }
+
+
+    // "name = value (flow, capacity)", leaving out the parts that are blank.
     function edgeLabel(edge) {
         const name = edge.data("name");
         const value = edge.data("value");
+        const main = name && value !== "" ? `${name} = ${value}` : name || value;
+        const pair = flowPair(edge.data("flow") ?? "", edge.data("capacity") ?? "");
 
-        if (name && value !== "") {
-            return `${name} = ${value}`;
-        }
-
-        return name || value;
+        return [main, pair].filter(Boolean).join(" ");
     }
 
 

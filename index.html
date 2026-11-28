@@ -422,7 +422,7 @@
                 </div>
 
                 <ul
-                    class="nav nav-underline nav-fill flex-nowrap overflow-x-auto text-nowrap mt-4"
+                    class="nav nav-underline nav-fill gap-2 flex-nowrap overflow-x-auto text-nowrap mt-4"
                     role="tablist">
 
                     <li class="nav-item" role="presentation">
@@ -480,6 +480,17 @@
                         </button>
                     </li>
 
+                    <li class="nav-item" role="presentation">
+                        <button
+                            class="nav-link"
+                            data-bs-toggle="tab"
+                            data-bs-target="#flowTab"
+                            type="button"
+                            role="tab">
+                            Flow
+                        </button>
+                    </li>
+
                 </ul>
 
             </div>
@@ -491,6 +502,7 @@
                     class="tab-pane fade show active"
                     id="metricsTab"
                     role="tabpanel"
+                    data-auto-update="autoUpdateMetrics"
                     data-analysis="graph_properties">
                     <div data-result></div>
                 </div>
@@ -501,6 +513,7 @@
                     class="tab-pane fade"
                     id="routesTab"
                     role="tabpanel"
+                    data-auto-update="autoUpdateRoutes"
                     data-analysis="graph_routes">
                     <div data-result></div>
                 </div>
@@ -510,9 +523,12 @@
                 <div
                     class="tab-pane fade"
                     id="centralityTab"
-                    role="tabpanel">
+                    role="tabpanel"
+                    data-auto-update="autoUpdateCentrality">
 
-                    <select class="form-select mb-4">
+                    <select
+                        class="form-select mb-4"
+                        data-analysis-select>
                         <option value="degree_centrality">Degree centrality</option>
                         <option value="betweenness_centrality">Betweenness centrality</option>
                         <option value="closeness_centrality">Closeness centrality</option>
@@ -530,9 +546,12 @@
                 <div
                     class="tab-pane fade"
                     id="matricesTab"
-                    role="tabpanel">
+                    role="tabpanel"
+                    data-auto-update="autoUpdateMatrices">
 
-                    <select class="form-select mb-4">
+                    <select
+                        class="form-select mb-4"
+                        data-analysis-select>
                         <option value="adjacency_matrix">Adjacency matrix</option>
                         <option value="degree_matrix">Degree matrix</option>
                         <option value="laplacian_matrix">Laplacian matrix</option>
@@ -551,15 +570,101 @@
                 <div
                     class="tab-pane fade"
                     id="spectralTab"
-                    role="tabpanel">
+                    role="tabpanel"
+                    data-auto-update="autoUpdateSpectral">
 
-                    <select class="form-select mb-4">
+                    <select
+                        class="form-select mb-4"
+                        data-analysis-select>
                         <option value="adjacency_spectrum">Adjacency matrix</option>
                         <option value="laplacian_spectrum">Laplacian matrix</option>
                         <option value="normalized_laplacian_spectrum">Normalized Laplacian matrix</option>
                     </select>
 
                     <div data-result></div>
+
+                </div>
+
+
+                <!-- Flow: maximum flow, shown step by step on the canvas (js/analysis/flow-panel.js) -->
+                <div
+                    class="tab-pane fade"
+                    id="flowTab"
+                    role="tabpanel">
+
+                    <p class="small text-body-secondary">
+                        Finds the maximum flow from the source to the sink by labeling vertices and increasing the flow along augmenting paths. Edges use their (flow, capacity): a blank flow is 0 and a blank capacity has no limit. Directed edges carry flow one way, undirected edges either way.
+                    </p>
+
+                    <div class="row g-2 mb-3">
+
+                        <div class="col">
+                            <label class="form-label small text-body-secondary w-100 mb-0">
+                                Source
+                                <select
+                                    class="form-select mt-1"
+                                    id="flowSource">
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="col">
+                            <label class="form-label small text-body-secondary w-100 mb-0">
+                                Sink
+                                <select
+                                    class="form-select mt-1"
+                                    id="flowSink">
+                                </select>
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-accent w-100 mb-4"
+                        id="findMaxFlow">
+                        <i class="bi bi-play-fill me-1"></i>
+                        Find maximum flow
+                    </button>
+
+                    <div id="flowResult"></div>
+
+                    <!-- Legend for the canvas colors (js/graph/canvas.js) -->
+                    <div class="small text-body-secondary mt-4">
+
+                        <div class="fw-semibold mb-1">
+                            On the canvas
+                        </div>
+
+                        <ul class="list-unstyled mb-0">
+                            <li>
+                                <span class="d-inline-block p-1 rounded-circle bg-warning me-2"></span>
+                                The vertex being scanned and the edge being checked
+                            </li>
+                            <li>
+                                <span class="d-inline-block p-1 rounded-circle bg-info me-2"></span>
+                                Labeled vertices and the edges that labeled them
+                            </li>
+                            <li>
+                                <span class="d-inline-block p-1 rounded-circle bg-success me-2"></span>
+                                The augmenting path
+                            </li>
+                            <li>
+                                <span class="d-inline-block p-1 rounded-circle bg-danger me-2"></span>
+                                The minimum cut
+                            </li>
+                            <li>
+                                <span class="d-inline-block p-1 rounded-circle bg-secondary me-2"></span>
+                                Dashed: an edge that can't be used
+                            </li>
+                            <li>
+                                <span class="badge text-bg-dark me-2">(a+, 3)</span>
+                                A vertex's label: it can get 3 more from a (+), or cancel 3 coming from a (−)
+                            </li>
+                        </ul>
+
+                    </div>
 
                 </div>
 
@@ -599,32 +704,102 @@
 
                 <div class="modal-body">
 
-                    <h6>Analysis</h6>
+                    <h6 class="mb-1">
+                        Analysis
+
+                        <a
+                            class="text-body-secondary fw-normal ms-1"
+                            tabindex="0"
+                            role="button"
+                            data-bs-toggle="popover"
+                            data-bs-trigger="focus"
+                            data-bs-content="Recalculating after every edit can slow the page down on large graphs. Tabs that are off update when you open the panel, switch tabs or press Refresh. The Flow tab only runs when you ask it to."
+                            aria-label="About automatic updates">
+                            <i class="bi bi-info-circle"></i>
+                        </a>
+                    </h6>
+
+                    <p class="form-text mt-0 mb-2">
+                        Update these tabs automatically when the graph changes:
+                    </p>
+
+                    <div class="form-check form-switch">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="autoUpdateMetricsSetting"
+                            data-setting="autoUpdateMetrics">
+
+                        <label
+                            class="form-check-label"
+                            for="autoUpdateMetricsSetting">
+                            Metrics
+                        </label>
+
+                    </div>
+
+                    <div class="form-check form-switch">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="autoUpdateRoutesSetting"
+                            data-setting="autoUpdateRoutes">
+
+                        <label
+                            class="form-check-label"
+                            for="autoUpdateRoutesSetting">
+                            Routes
+                        </label>
+
+                    </div>
+
+                    <div class="form-check form-switch">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="autoUpdateCentralitySetting"
+                            data-setting="autoUpdateCentrality">
+
+                        <label
+                            class="form-check-label"
+                            for="autoUpdateCentralitySetting">
+                            Centrality
+                        </label>
+
+                    </div>
+
+                    <div class="form-check form-switch">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="autoUpdateMatricesSetting"
+                            data-setting="autoUpdateMatrices">
+
+                        <label
+                            class="form-check-label"
+                            for="autoUpdateMatricesSetting">
+                            Matrices
+                        </label>
+
+                    </div>
 
                     <div class="form-check form-switch mb-4">
 
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateSetting"
-                            data-setting="autoUpdate">
+                            id="autoUpdateSpectralSetting"
+                            data-setting="autoUpdateSpectral">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateSetting">
-                            Update results automatically when the graph changes
+                            for="autoUpdateSpectralSetting">
+                            Spectral
                         </label>
-
-                        <a
-                            class="text-body-secondary ms-1"
-                            tabindex="0"
-                            role="button"
-                            data-bs-toggle="popover"
-                            data-bs-trigger="focus"
-                            data-bs-content="Recalculating after every edit can slow the page down on large graphs. When this is off, results update when you open the panel, switch tabs or press Refresh."
-                            aria-label="About automatic updates">
-                            <i class="bi bi-info-circle"></i>
-                        </a>
 
                     </div>
 
@@ -803,6 +978,25 @@
                     <div
                         class="form-text mb-4"
                         id="edgeNamesPreview">
+                    </div>
+
+
+                    <h6>Edges</h6>
+
+                    <div class="form-check form-switch mb-4">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="directedEdgesSetting"
+                            data-setting="directedEdges">
+
+                        <label
+                            class="form-check-label"
+                            for="directedEdgesSetting">
+                            New edges are directed, from the first node to the second
+                        </label>
+
                     </div>
 
 
@@ -1210,6 +1404,107 @@
             </div>
 
 
+            <!-- Flow Labels: each vertex's temporary label during the flow steps, drawn above it (js/graph/flow-view.js) -->
+            <div
+                class="position-absolute top-0 start-0 w-100 h-100 pe-none overflow-hidden"
+                data-role="flow-labels">
+            </div>
+
+
+            <!-- Flow Steps: walks through the Flow tab's maximum flow one substep at a time (js/graph/flow-view.js) -->
+            <div
+                class="position-absolute bottom-0 start-0 end-0 m-3 m-md-4 pb-5 d-flex pe-none d-none"
+                data-role="flow-steps">
+
+                <div class="card shadow-sm small pe-auto col-12 col-md-9 col-xl-6">
+
+                    <div class="card-body p-2 px-3">
+
+                        <div class="d-flex align-items-center gap-2">
+
+                            <span
+                                class="fw-semibold me-auto"
+                                data-role="flow-step-title">
+                            </span>
+
+                            <span
+                                class="text-body-secondary text-nowrap"
+                                data-role="flow-step-count">
+                            </span>
+
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-role="flow-close"
+                                aria-label="Stop showing the flow steps">
+                            </button>
+
+                        </div>
+
+                        <div
+                            class="text-body-secondary my-1"
+                            data-role="flow-step-text">
+                        </div>
+
+                        <input
+                            class="form-range"
+                            type="range"
+                            min="0"
+                            aria-label="Substep"
+                            data-role="flow-scrubber">
+
+                        <div class="d-flex align-items-center gap-2">
+
+                            <div class="btn-group btn-group-sm">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-role="flow-previous-step"
+                                    title="Previous step">
+                                    <i class="bi bi-chevron-double-left"></i>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-role="flow-previous"
+                                    title="Previous substep">
+                                    <i class="bi bi-chevron-left"></i>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-role="flow-next"
+                                    title="Next substep">
+                                    <i class="bi bi-chevron-right"></i>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-role="flow-next-step"
+                                    title="Next step">
+                                    <i class="bi bi-chevron-double-right"></i>
+                                </button>
+
+                            </div>
+
+                            <span class="ms-auto text-nowrap">
+                                Flow
+                                <strong data-role="flow-total"></strong>
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
             <!-- Fiedler Vector: turned on in Settings (js/graph/fiedler-view.js); before the inspector so it stays on top -->
             <div
                 class="position-absolute top-0 end-0 bottom-0 m-3 m-md-4 pb-5 d-flex flex-column align-items-end pe-none d-none"
@@ -1290,6 +1585,70 @@
                                     type="number"
                                     step="any">
                             </label>
+
+                            <div class="small text-body-secondary mt-2 mb-1">
+                                Direction
+                            </div>
+
+                            <div
+                                class="btn-group btn-group-sm w-100"
+                                role="group"
+                                aria-label="Edge direction"
+                                data-role="edge-direction">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-direction="both"
+                                    title="Undirected: both ways">
+                                    Both ways
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary text-nowrap"
+                                    data-direction="first">
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary text-nowrap"
+                                    data-direction="second">
+                                </button>
+
+                            </div>
+
+                            <div class="row g-2 mt-0">
+
+                                <div class="col">
+                                    <label class="form-label small text-body-secondary w-100 mb-0">
+                                        Flow
+                                        <input
+                                            class="form-control form-control-sm mt-1"
+                                            data-role="edge-flow"
+                                            type="number"
+                                            step="any"
+                                            placeholder="_">
+                                    </label>
+                                </div>
+
+                                <div class="col">
+                                    <label class="form-label small text-body-secondary w-100 mb-0">
+                                        Capacity
+                                        <input
+                                            class="form-control form-control-sm mt-1"
+                                            data-role="edge-capacity"
+                                            type="number"
+                                            step="any"
+                                            placeholder="_">
+                                    </label>
+                                </div>
+
+                            </div>
+
+                            <div class="form-text">
+                                Shown as (flow, capacity). Blank is _: no flow, or no capacity limit.
+                            </div>
 
                         </div>
 
@@ -1398,8 +1757,8 @@
                     </ul>
 
                     <p class="small text-body-secondary mb-4">
-                        Select a single node or edge to rename it; edges also take a value, which the analysis uses as a weight.
-                        Graphs are simple: edges are undirected, with no loops or duplicates.
+                        Select a single node or edge to rename it. Edges also take a value, which the analysis uses as a weight, a direction (both ways or one way), and a flow and capacity, shown as (flow, capacity) with _ for a blank.
+                        Graphs are simple: no loops or duplicate edges. Settings can make new edges directed.
                     </p>
 
                     <!-- Header Buttons -->
@@ -1426,12 +1785,13 @@
                         <li class="mb-2">
                             <i class="bi bi-gear text-body-secondary me-2"></i>
                             <strong>Settings:</strong>
-                            default names, labels, grid and grid snapping, dark mode, automatic analysis updates, and Fiedler vector coloring with an optional list of its values on the canvas.
+                            which analysis tabs update automatically, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas.
                         </li>
                         <li>
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
                             <strong>Analyze:</strong>
-                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings.
+                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates for a tab in Settings. These tabs ignore edge directions.
+                            The Flow tab finds the maximum flow from a source to a sink and walks through it on the canvas: each step labels vertices (their labels appear above them) and increases the flow along an augmenting path, with colors for the vertices and edges in use. On phones the panel closes so you can see the steps.
                         </li>
                     </ul>
 
@@ -1593,11 +1953,13 @@
     <script defer src="js/graph/tools.js?v=202611180049"></script>
     <script defer src="js/graph/inspector.js?v=202611180049"></script>
     <script defer src="js/graph/fiedler-view.js?v=202611180049"></script>
+    <script defer src="js/graph/flow-view.js?v=202611180049"></script>
     <script defer src="js/graph/summary.js?v=202611180049"></script>
     <script defer src="js/graph/workspace.js?v=202611180049"></script>
     <script defer src="js/analysis/python-engine.js?v=202611180049"></script>
     <script defer src="js/analysis/result-views.js?v=202611180049"></script>
     <script defer src="js/analysis/analysis-panel.js?v=202611180049"></script>
+    <script defer src="js/analysis/flow-panel.js?v=202611180049"></script>
     <script defer src="js/graph/graph-data.js?v=202611180049"></script>
     <script defer src="js/notify.js?v=202611180049"></script>
     <script defer src="js/confirm-dialog.js?v=202611180049"></script>

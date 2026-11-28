@@ -2,7 +2,7 @@
 
 **Try it online: [brencemoore.github.io/GraphSandbox](https://brencemoore.github.io/GraphSandbox/)**
 
-GraphSandbox is a free browser app for drawing simple graphs and analyzing them. Click to add nodes, connect them with edges, give edges values, and see the graph's matrices, eigenvalues, centralities and structural properties. Graphs can be saved as images or as data files that other graph tools, such as NetworkX, Gephi and igraph, can open.
+GraphSandbox is a free browser app for drawing simple graphs and analyzing them. Click to add nodes, connect them with edges, give edges values, directions and capacities, and see the graph's matrices, eigenvalues, centralities, structural properties and maximum flow, step by step. Graphs can be saved as images or as data files that other graph tools, such as NetworkX, Gephi and igraph, can open.
 
 It's meant for exploring graph theory by hand: build a small graph, change it, and watch the math change with it.
 
@@ -45,7 +45,7 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 
 - **Adding nodes:** double-click empty canvas in Select or Connect nodes to add a node.
 - **Zooming:** the mouse wheel zooms in every tool; the zoom buttons are in the bottom-right corner.
-- **Simple graphs only:** edges are undirected, and loops or duplicate edges aren't allowed.
+- **Simple graphs only:** loops and duplicate edges aren't allowed. Edges are undirected unless you make them directed (see below).
 
 ### Keyboard Shortcuts
 
@@ -56,17 +56,19 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 | Ctrl+Z | Undo |
 | Ctrl+Y or Ctrl+Shift+Z | Redo |
 
-### Naming Nodes and Giving Edges Values
+### Naming Nodes and Editing Edges
 
 Select a single node or edge and a small panel appears in the top-left of the canvas.
 
 - **Nodes:** you can rename them.
-- **Edges:** you can give them a name and a numeric value.
+- **Edges:** you can give them a name, a numeric value, a direction, a flow and a capacity.
 - **Values are weights:** they're used in the analysis. Blank values count as 1.
+- **Direction:** **Both ways** (undirected), or pointing either way between its two nodes; directed edges have an arrow. With **New edges are directed** on in Settings, a new edge points from the node you start at to the one you end at.
+- **Flow and capacity:** shown on the edge as the ordered pair (flow, capacity), with `_` for a blank: a blank flow is 0 and a blank capacity has no limit. The Flow tab uses them.
 
 ### Analysis
 
-Click **Analyze** to open the analysis panel. Results are calculated when the panel opens and whenever you pick a different output; after editing, press **Refresh**. Turn on automatic updates in Settings to recalculate after every edit.
+Click **Analyze** to open the analysis panel. Results are calculated when the panel opens and whenever you pick a different output; after editing, press **Refresh**. Each tab can be set to recalculate after every edit in Settings.
 
 | Tab | Contents |
 |---|---|
@@ -75,6 +77,9 @@ Click **Analyze** to open the analysis panel. Results are calculated when the pa
 | **Centrality** | Degree, betweenness, closeness, harmonic, eigenvector and PageRank, shown as bars |
 | **Matrices** | Adjacency, degree, Laplacian, normalized Laplacian, incidence, oriented incidence and distance matrices |
 | **Spectral** | Eigenvalues and unit eigenvectors of the adjacency, Laplacian and normalized Laplacian matrices |
+| **Flow** | The maximum flow from a source to a sink, its augmenting paths and a minimum cut, worked out step by step on the canvas |
+
+All tabs but Flow ignore edge directions, and say so when the graph has directed edges.
 
 How edge values are used depends on the measure:
 
@@ -82,6 +87,19 @@ How edge values are used depends on the measure:
 - **As distances:** distances, betweenness, closeness, harmonic centrality, diameter and radius.
 
 A note under each result says which applies.
+
+#### Maximum Flow
+
+Pick a source and a sink (nodes named `s` and `t` are picked for you) and press **Find maximum flow**. The tab shows the maximum flow, the augmenting paths and a minimum cut, and a card on the canvas walks through the search:
+
+- **Steps and substeps:** each step labels vertices outward from the source, then increases the flow along the augmenting path it found. Each substep scans a vertex, labels a neighbor or skips an edge that can't be used. Use the arrows to move one substep (‹ ›) or one step (« ») at a time, or drag the slider.
+- **Vertex labels:** a label such as (a+, 3) appears above a vertex without changing its name: it can get 3 more units from a. (a−, 3) means 3 units of flow from a can be cancelled. The source is labeled (–, ∞).
+- **Colors:** the vertex being scanned and the edge being checked are yellow, labeled vertices and the edges that labeled them blue, the augmenting path green and the minimum cut red. Edges that can't be used are dashed.
+- **Edges:** each edge shows its flow at that substep as (flow, capacity). Undirected edges carry flow either way, with an arrow showing which way.
+- **Starting flow:** the search starts from the flows on the directed edges when they form a valid flow, and from zero otherwise (the tab says why).
+- **Phones:** the panel closes so the canvas and the steps card are visible. Editing the graph ends the walkthrough.
+
+#### Routes
 
 Euler and Hamilton routes ignore edge values. Euler routes ignore nodes with no edges. Finding a Hamilton path or cycle can take very long on some graphs, so the search stops after 50,000 steps and shows **Unknown** if it hasn't decided by then. Small and typical graphs are decided right away.
 
@@ -107,12 +125,13 @@ Click **Compare** (on phones: the File menu → **Second workspace**) to open a 
   | JSON | NetworkX `node_link_graph(data, edges="edges")`, D3 and other JavaScript libraries |
   | GraphML | NetworkX, igraph, Gephi and Cytoscape |
   | GML | NetworkX, igraph and Gephi |
-  | CSV edge list | `source, target, name, weight`; works with pandas and `nx.from_pandas_edgelist` |
+  | CSV edge list | `source, target, name, weight` (plus `flow, capacity` when set); works with pandas and `nx.from_pandas_edgelist` |
   | CSV node list | Node names and positions |
   | CSV adjacency matrix | Weighted matrix with node names as headers |
 
 - **Open** loads JSON, GraphML, GML, CSV edge lists, CSV adjacency matrices, and plain-text edge lists (`a b [weight]` per line).
-  - Files from other tools are converted to simple undirected graphs, and you're told what changed.
+  - Files are converted to simple graphs (no loops or duplicate edges), and you're told what changed.
+  - JSON, GraphML and GML keep edge directions, flows and capacities. A graph with directed edges is saved as a directed graph, with each undirected edge as a pair of opposite edges; opening it turns such pairs back into undirected edges. CSV and text edge lists are read as undirected.
   - Files without node positions are laid out automatically.
   - Opening replaces the current graph after asking, and can be undone.
   - Files are limited to 5 MB and 2,000 nodes.
@@ -130,8 +149,9 @@ The **?** button in the header (on phones: the File menu → **Help & about**) g
 Settings are saved in your browser and come back when you reopen the page.
 
 - **Applying changes:** changes apply when you press **Save**; **Cancel** discards them.
-- **Analysis:** turn automatic updates on or off (off by default). Recalculating after every edit can slow the page down on large graphs.
+- **Analysis:** choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral) update automatically after every edit; all are off by default, since recalculating can slow the page down on large graphs. The Flow tab only runs when you ask.
 - **Names:** default names for new nodes and edges: numbers (`1, 2`), letters (`a, b`), capitals (`A, B`), or a prefix of your choice (`v1, v2`, `e1, e2`). Edges can also have no name. Changing a style offers to rename the existing nodes or edges.
+- **Edges:** make new edges directed, from the first node to the second (off by default).
 - **Appearance:** labels, the node and edge counts over the canvas, the dot grid, and dark mode.
 - **Grid snapping:** new and moved nodes land on the grid's dots. Turning it on moves the existing nodes onto the grid (undo puts them back); turning it off leaves every node where it is. It is only available while the grid is shown, and hiding the grid turns it off.
 - **Fiedler vector:** color the nodes by the Fiedler vector (the Laplacian eigenvector for the second-smallest eigenvalue λ₂), and show its values in the canvas's top-right corner.
@@ -160,12 +180,13 @@ The layout works down to small phones such as the iPhone SE.
 index.html               Page layout
 css/style.css            Custom styles (theme colors, tool rail, canvas grid, analysis panel)
 js/main.js               Starts the app and connects the controls
-js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, inspector, Fiedler view
+js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, inspector, Fiedler and flow views
 js/workspaces.js         One or two workspaces, and which is active
-js/analysis/             Python engine, analysis panel, result views
+js/analysis/             Python engine, analysis panel, result views, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications
 py/graph_math.py         Analysis functions
 py/graph_traversals.py   Euler and Hamilton routes
+py/graph_flow.py         Maximum flow, step by step
 py/graph_compare.py      Isomorphism check
 py/graph_io.py           File import and export
 scripts/serve.py         Local development server

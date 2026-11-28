@@ -1,6 +1,7 @@
 """Graph analysis functions called from the browser through Pyodide.
 
-The browser sends {"nodes": [{"id", "label"}], "edges": [{"source", "target", "name", "value"}]}.
+The browser sends {"nodes": [{"id", "label"}], "edges": [{"source", "target", "name", "value", "directed", ...}]}.
+Edge directions are ignored here (only the Flow tab, py/graph_flow.py, uses them); results say so.
 Every analysis takes the NetworkX graph and returns one of these result kinds:
 
 - table:      {"kind", "title", "columns": [str], "rows": [[label, value, ...]]}
@@ -36,6 +37,8 @@ STRENGTH_NOTE = "Edge values are used as connection strengths (blank = 1)."
 DISTANCE_NOTE = "Edge values are used as distances (blank = 1)."
 UNWEIGHTED_NOTE = "Counts edges; edge values are not used."
 PROPERTIES_NOTE = "Diameter, radius and algebraic connectivity use edge values (blank = 1)."
+DIRECTIONS_NOTE = "Edge directions are ignored here."
+FIEDLER_DIRECTIONS_NOTE = "Directions ignored"
 
 
 # Labels
@@ -453,6 +456,7 @@ ANALYSES = {
 def build_graph(graph_data):
     graph = nx.Graph()
     graph.graph["weighted"] = any(edge["value"] is not None for edge in graph_data["edges"])
+    graph.graph["directed_edges"] = any(edge.get("directed") for edge in graph_data["edges"])
 
     for node in graph_data["nodes"]:
         graph.add_node(node["id"], label=node["label"])
@@ -462,6 +466,19 @@ def build_graph(graph_data):
         graph.add_edge(edge["source"], edge["target"], name=edge["name"], weight=weight)
 
     return graph
+
+
+def with_directions_note(result, graph):
+    """Says that directions were ignored when the graph has directed edges."""
+    if not graph.graph["directed_edges"]:
+        return result
+
+    if result["kind"] == "fiedler":
+        result["notes"].append(FIEDLER_DIRECTIONS_NOTE)
+    else:
+        result["note"] = f"{result['note']} {DIRECTIONS_NOTE}" if "note" in result else DIRECTIONS_NOTE
+
+    return result
 
 
 def run_analysis(name, graph_json):
@@ -476,6 +493,6 @@ def run_analysis(name, graph_json):
         return json.dumps({"error": "Add at least one node to analyze the graph."})
 
     try:
-        return json.dumps(ANALYSES[name](graph))
+        return json.dumps(with_directions_note(ANALYSES[name](graph), graph))
     except Exception as error:  # NetworkX errors are shown in the panel instead of crashing
         return json.dumps({"error": str(error)})

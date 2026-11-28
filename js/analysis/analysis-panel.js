@@ -1,6 +1,8 @@
 // Analysis Panel
 // Runs the active tab's analysis in Python and keeps it current as the graph changes.
-// It follows one workspace's graph at a time (see setGraph).
+// Each tab updates automatically only when its setting is on (data-auto-update names it);
+// otherwise it updates when opened or with Refresh. It follows one workspace's graph at a time (see setGraph).
+// Tabs with their own controls (Flow) register a handler instead of an analysis (see setPaneHandler).
 
 const AnalysisPanel = (() => {
 
@@ -10,15 +12,22 @@ const AnalysisPanel = (() => {
     let panel = null;
     let refreshButton = null;
     let onLayoutChange = () => {};
-    let autoUpdate = true;
     let updateTimer = null;
     let latestRun = 0;
+
+    const autoUpdates = new Set();
+    const paneHandlers = new Map();
 
 
     // Tabs either pick their analysis with a select or name it in data-analysis.
     function analysisName(pane) {
-        const select = pane.querySelector("select");
+        const select = pane.querySelector("select[data-analysis-select]");
         return select ? select.value : pane.dataset.analysis;
+    }
+
+
+    function activePane() {
+        return panel.querySelector(".tab-pane.active");
     }
 
 
@@ -27,10 +36,30 @@ const AnalysisPanel = (() => {
     }
 
 
+    function updatesAutomatically(pane) {
+        return autoUpdates.has(pane.dataset.autoUpdate);
+    }
+
+
+    // Refresh is for tabs that run an analysis but do not update by themselves.
+    function updateRefreshButton() {
+        const pane = activePane();
+        const hidden = paneHandlers.has(pane.id) || updatesAutomatically(pane);
+        refreshButton.classList.toggle("d-none", hidden);
+    }
+
+
     // Running
 
     async function runActiveTab() {
-        const pane = panel.querySelector(".tab-pane.active");
+        const pane = activePane();
+        updateRefreshButton();
+
+        if (paneHandlers.has(pane.id)) {
+            paneHandlers.get(pane.id)();
+            return;
+        }
+
         const container = pane.querySelector("[data-result]");
         const run = ++latestRun;
 
@@ -52,7 +81,7 @@ const AnalysisPanel = (() => {
 
     // Waits briefly so a burst of edits (or typing a name) runs once.
     function scheduleUpdate() {
-        if (!autoUpdate || !isOpen()) {
+        if (!isOpen() || !updatesAutomatically(activePane())) {
             return;
         }
 
@@ -61,10 +90,17 @@ const AnalysisPanel = (() => {
     }
 
 
-    function setAutoUpdate(enabled) {
-        autoUpdate = enabled;
-        refreshButton.classList.toggle("d-none", enabled);
+    // key is a tab's data-auto-update setting name, e.g. "autoUpdateMetrics".
+    function setAutoUpdate(key, enabled) {
+        enabled ? autoUpdates.add(key) : autoUpdates.delete(key);
+        updateRefreshButton();
         scheduleUpdate();
+    }
+
+
+    // handler runs whenever the tab with this id is shown, instead of an analysis.
+    function setPaneHandler(paneId, handler) {
+        paneHandlers.set(paneId, handler);
     }
 
 
@@ -116,7 +152,7 @@ const AnalysisPanel = (() => {
         refreshButton = document.getElementById("refreshAnalysis");
         onLayoutChange = layoutChangeListener;
 
-        panel.querySelectorAll("select").forEach(select => select.addEventListener("change", runActiveTab));
+        panel.querySelectorAll("select[data-analysis-select]").forEach(select => select.addEventListener("change", runActiveTab));
         panel.querySelectorAll("[data-bs-toggle='tab']").forEach(tab => tab.addEventListener("shown.bs.tab", runActiveTab));
 
         refreshButton.addEventListener("click", runActiveTab);
@@ -126,6 +162,6 @@ const AnalysisPanel = (() => {
     }
 
 
-    return { init, toggle, close, setGraph, setAutoUpdate };
+    return { init, open, toggle, close, isOpen, setGraph, setAutoUpdate, setPaneHandler };
 
 })();

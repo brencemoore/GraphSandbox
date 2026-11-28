@@ -4,7 +4,7 @@
 const PythonEngine = (() => {
 
     const PACKAGES = ["numpy", "scipy", "networkx"];
-    const MODULES = ["graph_math", "graph_traversals", "graph_compare", "graph_io"];
+    const MODULES = ["graph_math", "graph_traversals", "graph_flow", "graph_compare", "graph_io"];
 
     let enginePromise = null;
     let ready = false;
@@ -79,6 +79,12 @@ const PythonEngine = (() => {
     }
 
 
+    // Maximum flow from source to sink (node ids), step by step; see py/graph_flow.py for the result's shape.
+    async function maxFlow(graphData, source, sink) {
+        return JSON.parse(await call("graph_flow", "max_flow_steps", JSON.stringify(graphData), source, sink));
+    }
+
+
     // Returns the file contents for a data format such as "graphml" or "edges_csv".
     function exportGraph(format, graphData) {
         return call("graph_io", "export_graph", format, JSON.stringify(graphData));
@@ -98,6 +104,6 @@ const PythonEngine = (() => {
     }
 
 
-    return { load, isReady, run, compareGraphs, exportGraph, importGraph };
+    return { load, isReady, run, maxFlow, compareGraphs, exportGraph, importGraph };
 
 })();

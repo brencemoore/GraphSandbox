@@ -70,7 +70,7 @@ const GraphTools = (() => {
         }
 
 
-        // Simple graph: no loops and no parallel edges.
+        // Simple graph: no loops and no parallel edges. With the directed setting on, the edge points from source to target.
         function addEdge(source, target) {
             if (source.same(target) || source.edgesWith(target).nonempty()) {
                 return;
@@ -81,7 +81,15 @@ const GraphTools = (() => {
             history.record();
             cy.add({
                 group: "edges",
-                data: { source: source.id(), target: target.id(), name, value: "" },
+                data: {
+                    source: source.id(),
+                    target: target.id(),
+                    name,
+                    value: "",
+                    directed: AppSettings.get("directedEdges"),
+                    flow: "",
+                    capacity: "",
+                },
             });
         }
 

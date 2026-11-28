@@ -160,8 +160,10 @@ function onWorkspacesChange() {
 
     if (split) {
         AnalysisPanel.close();
+        Workspaces.all().forEach(workspace => workspace.flow.hide());
     } else {
         AnalysisPanel.setGraph(activeWorkspace().cy);
+        FlowPanel.setWorkspace(activeWorkspace());
     }
 
     updateWorkspaceHeaders();
@@ -233,7 +235,11 @@ function updateGridSnapping() {
 // Naming settings need no handler here: tools read them when naming, and the
 // settings dialog renames existing nodes and edges when they change.
 const SETTING_HANDLERS = {
-    autoUpdate: value => AnalysisPanel.setAutoUpdate(value),
+    autoUpdateMetrics: value => AnalysisPanel.setAutoUpdate("autoUpdateMetrics", value),
+    autoUpdateRoutes: value => AnalysisPanel.setAutoUpdate("autoUpdateRoutes", value),
+    autoUpdateCentrality: value => AnalysisPanel.setAutoUpdate("autoUpdateCentrality", value),
+    autoUpdateMatrices: value => AnalysisPanel.setAutoUpdate("autoUpdateMatrices", value),
+    autoUpdateSpectral: value => AnalysisPanel.setAutoUpdate("autoUpdateSpectral", value),
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
     showGrid: value => {
@@ -319,6 +325,7 @@ function initApp() {
     Workspaces.init(workspaces);
 
     AnalysisPanel.init(workspaces[0].cy, resizeCanvases);
+    FlowPanel.init(workspaces[0]);
     ConfirmDialog.init();
     SettingsDialog.init(Workspaces.visible);
     SaveDialog.init();

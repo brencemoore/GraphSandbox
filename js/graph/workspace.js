@@ -1,6 +1,6 @@
 // Workspace
 // One graph canvas with everything attached to it: undo history, tools, inspector, highlight box,
-// edge preview, Fiedler vector view, counts and zoom controls. Built from the #workspaceTemplate markup.
+// edge preview, Fiedler vector view, flow steps, counts and zoom controls. Built from the #workspaceTemplate markup.
 
 const Workspace = (() => {
 
@@ -48,6 +48,7 @@ const Workspace = (() => {
         workspace.header = part(root, "header");
 
         workspace.fiedler = FiedlerView.create(cy, canvas, part(root, "fiedler"));
+        workspace.flow = FlowView.create(cy, root);
 
         Inspector.create(cy, workspace.history, part(root, "inspector"));
         HighlightBox.create(cy, part(root, "touch-highlight"));
