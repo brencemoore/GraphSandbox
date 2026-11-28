@@ -297,6 +297,22 @@
 
             <hr class="mx-3 my-1 d-none d-md-block">
 
+            <!-- Edge Directions: switches the directed edges setting; js/main.js shows the current mode -->
+            <button
+                class="btn tool-button d-flex flex-column align-items-center gap-1 py-2 flex-fill flex-md-grow-0"
+                id="toggleDirected"
+                aria-pressed="false">
+                <i
+                    class="bi bi-dash-lg fs-5"
+                    data-role="directed-icon">
+                </i>
+                <span
+                    class="d-none d-sm-inline"
+                    data-role="directed-label">
+                    Undirected
+                </span>
+            </button>
+
             <button
                 class="btn tool-button tool-button-danger d-flex flex-column align-items-center gap-1 py-2 flex-fill flex-md-grow-0 mt-md-auto"
                 id="deleteSelected"
@@ -1964,6 +1980,11 @@
                             <i class="bi bi-arrows-move text-accent me-2"></i>
                             <strong>Pan canvas:</strong>
                             drag to move the view. The wheel, pinch and the zoom buttons zoom.
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-arrow-right text-accent me-2"></i>
+                            <strong>Directed / Undirected:</strong>
+                            shows whether new edges are directed and switches it (the same as the setting). Switching to undirected makes every edge undirected; Undo brings their directions back.
                         </li>
                         <li>
                             <i class="bi bi-trash3 text-danger me-2"></i>

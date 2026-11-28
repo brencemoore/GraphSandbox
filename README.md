@@ -41,6 +41,7 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 | **Add node** | Click empty canvas to add a node. Drag empty canvas to pan. |
 | **Connect nodes** | Drag from one node to another, or click one and then the other, to add an edge. Nodes don't move with this tool. Drag empty canvas to pan. |
 | **Pan canvas** | Drag anywhere to move the view. |
+| **Directed / Undirected** | Shows whether new edges are directed and switches it, like the directed edges setting in Settings. Switching to undirected makes every edge undirected; Undo brings their directions back. |
 | **Delete** | Deletes everything selected. |
 
 - **Adding nodes:** double-click empty canvas in Select or Connect nodes to add a node.
