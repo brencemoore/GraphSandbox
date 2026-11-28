@@ -3,7 +3,7 @@
 Euler and Hamilton routes are in py/graph_route_steps.py; connected components, the bipartite check
 and shortest paths in py/graph_search_steps.py. Each returns a walkthrough (see py/step_frames.py).
 The maximum flow walkthrough has its own entry point in py/graph_flow.py.
-Like the other analyses, these ignore edge directions.
+With directed edges, routes and shortest paths follow them; components and the bipartite check ignore them.
 """
 
 import json

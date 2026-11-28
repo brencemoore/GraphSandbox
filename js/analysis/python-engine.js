@@ -5,8 +5,9 @@ const PythonEngine = (() => {
 
     const PACKAGES = ["numpy", "scipy", "networkx"];
     const MODULES = [
-        "graph_math", "graph_traversals", "step_frames", "graph_route_steps", "graph_search_steps",
-        "graph_steps", "graph_flow", "graph_compare", "graph_io",
+        "graph_model", "graph_results", "graph_math", "graph_properties", "graph_routes", "graph_traversals",
+        "graph_directed_routes", "step_frames", "graph_route_steps", "graph_search_steps", "graph_steps",
+        "graph_flow", "graph_compare", "graph_io",
     ];
 
     let enginePromise = null;

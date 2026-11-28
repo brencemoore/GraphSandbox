@@ -36,8 +36,9 @@ def edge_id(graph, a, b):
 
 
 def edge_text(graph, a, b):
-    """The edge's name, or 'a–b' from its ends' labels."""
-    return graph.edges[a, b].get("name") or f"{label(graph, a)}–{label(graph, b)}"
+    """The edge's name, or 'a–b' from its ends' labels ('a→b' in a DiGraph, the way it is used)."""
+    arrow = "→" if graph.is_directed() else "–"
+    return graph.edges[a, b].get("name") or f"{label(graph, a)}{arrow}{label(graph, b)}"
 
 
 def route_text(graph, route):

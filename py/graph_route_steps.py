@@ -5,12 +5,22 @@ whose removal would cut off the rest of the unused edges (a bridge) unless it is
 Hamilton routes show the backtracking search the Routes tab runs (py/graph_traversals.py): extend
 the route to the unvisited neighbor with the fewest unvisited neighbors, and back up at dead ends.
 When a route can't exist for a simple reason, the walkthrough shows that reason instead.
+
+With directed edges, routes follow the directions (py/graph_directed_routes.py): Euler routes first
+give each two-way edge the direction that balances every node, then walk the result; Hamilton routes
+search along arcs(graph).
 """
 
 from functools import partial
 
 import networkx as nx
 
+from graph_model import arcs, has_directed_edges
+from graph_directed_routes import (
+    euler_orientation, directed_hamilton_cycle, directed_hamilton_path,
+    directed_hamilton_cycle_obstacle, directed_hamilton_path_obstacle,
+    directed_hamilton_cycle_starts, directed_hamilton_path_starts,
+)
 from graph_traversals import (
     MAX_SEARCH_STEPS, HAMILTON_CYCLE_FOUND, HAMILTON_CYCLE_NONE, HAMILTON_PATH_FOUND, HAMILTON_PATH_NONE,
     SearchLimitReached, edge_subgraph, odd_degree_vertices, euler_obstacle, listed,
@@ -26,7 +36,7 @@ EULER_LEGEND = [
     ["current", "The node you are at and the edge being looked at"],
     ["path", "Edges used so far, numbered in order"],
     ["visited", "Nodes the route has passed through"],
-    ["skipped", "Dashed: a bridge, left for later"],
+    ["skipped", "Dashed: would cut off the unused edges, left for later"],
     ["rejected", "Why there is no route"],
 ]
 
@@ -38,6 +48,9 @@ HAMILTON_LEGEND = [
 
 
 def degree_badges(graph):
+    if has_directed_edges(graph):
+        digraph = arcs(graph)
+        return {vertex: f"in {digraph.in_degree(vertex)} out {digraph.out_degree(vertex)}" for vertex in digraph}
     return {vertex: f"deg {degree}" for vertex, degree in graph.degree}
 
 
@@ -56,12 +69,15 @@ def euler_start(graph, odd):
     return in_label_order(graph, candidates)[0]
 
 
-def is_bridge(remaining, a, b):
-    """Whether removing the edge a–b leaves b unreachable from a."""
+def cuts_off(remaining, a, b):
+    """Whether, after taking the edge a → b, some unused edges could no longer be reached from b
+    (for an undirected graph, whether a–b is a bridge with edges left on both sides)."""
     remaining.remove_edge(a, b)
-    bridge = not nx.has_path(remaining, a, b)
+    reached = [vertex for vertex in remaining if remaining.degree(vertex) > 0] + [b]
+    rest = remaining.subgraph(reached)
+    connected = nx.is_weakly_connected(rest) if rest.is_directed() else nx.is_connected(rest)
     remaining.add_edge(a, b)
-    return bridge
+    return not connected
 
 
 def euler_start_text(graph, odd, start, closed):
@@ -73,12 +89,21 @@ def euler_start_text(graph, odd, start, closed):
     return f"Every node has even degree, so the trail can start anywhere: {label(graph, start)}. Badges count each node's unused edges."
 
 
+def directed_start_text(start_name, closed):
+    route = "circuit" if closed else "trail"
+    balance = "every node is left as often as it is entered" if closed else "every node but the two ends is left as often as it is entered"
+    return (f"Two-way edges get the direction that makes {balance}; the {route} then follows the directions. "
+            f"Start at {start_name}. Badges count the unused edges leaving each node.")
+
+
 class EulerWalk:
-    """Fleury's algorithm, recording each choice."""
+    """Fleury's algorithm, recording each choice. graph is the undirected graph, or a DiGraph of the
+    edges pointing the way the route uses them; each edge has its id."""
 
     def __init__(self, graph, start):
         self.graph = graph
-        self.remaining = nx.Graph(edge_subgraph(graph).edges)
+        self.directed = graph.is_directed()
+        self.remaining = nx.DiGraph(list(graph.edges())) if self.directed else nx.Graph(edge_subgraph(graph).edges)
         self.total = self.remaining.number_of_edges()
         self.route = [start]
         self.used = []
@@ -94,25 +119,29 @@ class EulerWalk:
         if current_edge:
             edges[current_edge] = edge_role
 
-        values = {vertex: f"{self.remaining.degree[vertex]} left" for vertex in self.remaining}
+        if self.directed:
+            values = {vertex: f"{self.remaining.out_degree(vertex)} out" for vertex in self.remaining}
+        else:
+            values = {vertex: f"{self.remaining.degree[vertex]} left" for vertex in self.remaining}
         status = f"Edges {len(self.used)}/{self.total}"
         self.recorder.add(step, title, text, nodes, edges, values, edge_labels, status=status, final=final)
 
     def choose_edge(self, step, vertex):
-        """The first neighbor (in label order) whose edge is not a bridge, or the only one left."""
+        """The first neighbor (in label order) whose edge doesn't cut off the unused edges, or the only one left."""
         neighbors = in_label_order(self.graph, self.remaining[vertex])
+        unused = "unused edge leaving" if self.directed else "unused edge at"
 
         if len(neighbors) == 1:
-            return neighbors[0], f"It is the only unused edge at {label(self.graph, vertex)}."
+            return neighbors[0], f"It is the only {unused} {label(self.graph, vertex)}."
 
         for neighbor in neighbors:
-            if not is_bridge(self.remaining, vertex, neighbor):
-                return neighbor, "It is not a bridge, so the unused edges stay connected."
+            if not cuts_off(self.remaining, vertex, neighbor):
+                return neighbor, "The unused edges can all still be reached afterwards." if self.directed else "It is not a bridge, so the unused edges stay connected."
 
             name = edge_text(self.graph, vertex, neighbor)
-            self.frame(step, f"Skip {name}",
-                       f"{name} is a bridge: taking it now would cut the unused edges in two, and the route could not come back. Leave it for later.",
-                       edge_id(self.graph, vertex, neighbor), "skipped")
+            why = ("after taking it, the route could not get back to all the unused edges" if self.directed else
+                   "it is a bridge: taking it now would cut the unused edges in two, and the route could not come back")
+            self.frame(step, f"Skip {name}", f"{name}: {why}. Leave it for later.", edge_id(self.graph, vertex, neighbor), "skipped")
 
         raise RuntimeError("Fleury's algorithm found no edge to take.")
 
@@ -129,8 +158,32 @@ class EulerWalk:
             self.route.append(neighbor)
 
 
+def directed_euler_steps(graph, closed, title):
+    result = euler_orientation(graph, partial(label, graph), closed)
+
+    if "obstacle" in result:
+        return obstacle_walkthrough(title, graph, EULER_LEGEND, result["obstacle"]["reason"], result["vertices"])
+
+    pointed = nx.DiGraph(result["oriented"])
+    start = result["start"] if result["start"] is not None else in_label_order(graph, [v for v in pointed if pointed.out_degree(v) > 0])[0]
+    walk = EulerWalk(pointed, start)
+    walk.frame(0, f"Start at {label(graph, start)}", directed_start_text(label(graph, start), closed))
+    return finish_euler(walk, title, graph)
+
+
+def finish_euler(walk, title, graph):
+    walk.run()
+    ending = "ending where it started" if walk.route[0] == walk.route[-1] else f"running from {label(graph, walk.route[0])} to {label(graph, walk.route[-1])}"
+    walk.frame(walk.total, f"{title} found", f"Every edge is used once, {ending}: {route_text(graph, walk.route)}.", final=True)
+    return walkthrough(title, walk.recorder, endpoints=[walk.route[0]], legend=EULER_LEGEND)
+
+
 def euler_steps(graph, closed):
     title = "Euler circuit" if closed else "Euler trail"
+
+    if has_directed_edges(graph):
+        return directed_euler_steps(graph, closed, title)
+
     labels = partial(label, graph)
     obstacle = euler_obstacle(graph)
 
@@ -145,12 +198,7 @@ def euler_steps(graph, closed):
 
     walk = EulerWalk(graph, euler_start(graph, odd))
     walk.frame(0, f"Start at {label(graph, walk.route[0])}", euler_start_text(graph, odd, walk.route[0], closed))
-    walk.run()
-
-    ending = "ending where it started" if walk.route[0] == walk.route[-1] else f"running from {label(graph, walk.route[0])} to {label(graph, walk.route[-1])}"
-    walk.frame(walk.total, f"{title} found", f"Every edge is used once, {ending}: {route_text(graph, walk.route)}.", final=True)
-
-    return walkthrough(title, walk.recorder, endpoints=[walk.route[0]], legend=EULER_LEGEND)
+    return finish_euler(walk, title, graph)
 
 
 # Hamilton (Backtracking)
@@ -271,7 +319,20 @@ class HamiltonSearch:
         return False
 
 
+def directed_hamilton_start_reason(digraph, start, closed):
+    name = label(digraph, start)
+    badges = "Routes follow edge directions; badges give each node's place in the route."
+    if closed:
+        return f"A cycle passes through every node, so start at {name}, which has the fewest edges out ({digraph.out_degree(start)}). {badges}"
+    if digraph.in_degree(start) == 0:
+        return f"No edge leads into {name}, so the path must start there. {badges}"
+    return f"Try starting at {name}, which has the fewest edges out ({digraph.out_degree(start)}). {badges}"
+
+
 def hamilton_start_reason(graph, start, closed):
+    if graph.is_directed():
+        return directed_hamilton_start_reason(graph, start, closed)
+
     name = label(graph, start)
     if closed:
         return f"A cycle passes through every node, so start at {name}, which has the fewest edges ({graph.degree[start]}). Badges give each node's place in the route."
@@ -291,24 +352,35 @@ def hamilton_finish(search, title, closed, found_reason, none_reason):
     search.frame(f"{title} found", f"{found_reason} {route_text(graph, route)}.", closing=closed, final=True)
 
 
+# The checks, starts and verdict for each kind of route, undirected or following directions.
+HAMILTON_PARTS = {
+    (False, True): (hamilton_cycle_obstacle, hamilton_cycle_starts, hamilton_cycle),
+    (False, False): (hamilton_path_obstacle, hamilton_path_starts, hamilton_path),
+    (True, True): (directed_hamilton_cycle_obstacle, directed_hamilton_cycle_starts, directed_hamilton_cycle),
+    (True, False): (directed_hamilton_path_obstacle, directed_hamilton_path_starts, directed_hamilton_path),
+}
+
+
 def hamilton_steps(graph, closed):
     title = "Hamilton cycle" if closed else "Hamilton path"
-    obstacle_check = hamilton_cycle_obstacle if closed else hamilton_path_obstacle
+    directed = has_directed_edges(graph)
+    obstacle_check, starts_for, verdict_for = HAMILTON_PARTS[directed, closed]
     obstacle = obstacle_check(graph, partial(label, graph))
 
     if obstacle:
         result, vertices = obstacle
         return obstacle_walkthrough(title, graph, HAMILTON_LEGEND, result["reason"], vertices)
 
-    starts = hamilton_cycle_starts(graph) if closed else hamilton_path_starts(graph)
+    starts = starts_for(graph)
+    search_graph = arcs(graph) if directed else graph
     found_reason, none_reason = (HAMILTON_CYCLE_FOUND, HAMILTON_CYCLE_NONE) if closed else (HAMILTON_PATH_FOUND, HAMILTON_PATH_NONE)
-    search = HamiltonSearch(graph, closed)
+    search = HamiltonSearch(search_graph, closed)
 
     try:
-        search.run(starts, hamilton_start_reason(graph, starts[0], closed))
+        search.run(starts, hamilton_start_reason(search_graph, starts[0], closed))
         hamilton_finish(search, title, closed, found_reason, none_reason)
     except SearchLimitReached:
-        verdict = (hamilton_cycle if closed else hamilton_path)(graph, partial(label, graph))
+        verdict = verdict_for(graph, partial(label, graph))
         search.frame("Search stopped", verdict["reason"], final=True)
 
     return walkthrough(title, search.recorder, endpoints=starts[:1], legend=HAMILTON_LEGEND)

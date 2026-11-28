@@ -7,6 +7,8 @@ const IsomorphismDialog = (() => {
     const UNCHECKED_CYCLES_NOTE = "Not checked: the number of 4-cycles, 5-cycles, or longer cycles. "
         + "Counts like these can reveal a structural difference even when the invariants above, "
         + "including the adjacency eigenvalues, all match.";
+    const DIRECTED_NOTE = "Compared as directed graphs, since at least one has directed edges: a directed edge "
+        + "must match an edge pointing the same way, and a two-way edge another two-way edge.";
 
     let modal = null;
     let resultContainer = null;
@@ -122,7 +124,9 @@ const IsomorphismDialog = (() => {
 
         sections.push(heading("Invariants"), checksTable(outcome.checks));
 
-        if (!outcome.isomorphic) {
+        if (outcome.directed) {
+            sections.push(createElement("p", "form-text mb-0 mt-3", DIRECTED_NOTE));
+        } else if (!outcome.isomorphic) {
             sections.push(createElement("p", "form-text mb-0 mt-3", UNCHECKED_CYCLES_NOTE));
         }
 

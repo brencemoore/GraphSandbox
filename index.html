@@ -1214,6 +1214,74 @@
     </div>
 
 
+    <!-- Unsaved Settings Modal: shown when the settings dialog is closed with changes (js/settings-dialog.js) -->
+    <div
+        class="modal fade"
+        id="unsavedSettingsModal"
+        tabindex="-1"
+        aria-labelledby="unsavedSettingsTitle"
+        aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="unsavedSettingsTitle">
+                        Save your settings?
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Back to settings">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+                    <p
+                        class="mb-0"
+                        id="unsavedSettingsMessage">
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary me-auto"
+                        data-choice="back">
+                        Back to settings
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-danger"
+                        data-choice="discard">
+                        Discard
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-accent"
+                        data-choice="save">
+                        Save
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
     <!-- Confirm Modal: text is filled in by js/confirm-dialog.js -->
     <div
         class="modal fade"
@@ -1846,12 +1914,12 @@
                         <li class="mb-2">
                             <i class="bi bi-gear text-body-secondary me-2"></i>
                             <strong>Settings:</strong>
-                            automatic analysis updates, which analysis tabs are shown, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas.
+                            automatic analysis updates, which analysis tabs are shown, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas. Closing Settings with unsaved changes asks whether to save or discard them.
                         </li>
                         <li>
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
                             <strong>Analyze:</strong>
-                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. With directed edges, the adjacency, degree, Laplacian, oriented incidence and distance matrices follow the directions; the other results ignore them.
+                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. With directed edges, every tab follows the directions (a two-way edge counts both ways) and says how; results that only make sense without directions, such as planarity, say that they ignore them. Flow works with directed, two-way and mixed graphs.
                             Some algorithms can be watched step by step on the canvas, with colors for the vertices and edges in use and temporary values above vertices: Euler routes (Fleury's algorithm) and Hamilton routes (backtracking) from Show the steps in Routes; connected components, the bipartite check and shortest paths (Dijkstra) from Step by step in Metrics; and the maximum flow in the Flow tab, which labels vertices and increases the flow along augmenting paths. Use the arrows or the slider on the card to move through the steps. On phones the panel closes so you can see them.
                         </li>
                     </ul>
@@ -1865,7 +1933,7 @@
                             <strong>Isomorphism</strong>, which checks whether the two graphs have the same structure. Analysis works on one graph at a time.
                         </li>
                         <li class="mb-1">
-                            If they are isomorphic, it shows which node maps to which; if not, it explains why.
+                            If they are isomorphic, it shows which node maps to which; if not, it explains why. With directed edges, edges must also point the same way.
                         </li>
                         <li class="mb-1">
                             Click a workspace or its tab to make it active. New graph, Open, Save and Undo act on the active one; the tools apply to both.

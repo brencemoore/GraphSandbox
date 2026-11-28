@@ -1,5 +1,6 @@
 """Euler and Hamilton routes for the Routes tab: whether each exists, with an example or the reason.
-Their step-by-step walkthroughs are in py/graph_route_steps.py.
+Their step-by-step walkthroughs are in py/graph_route_steps.py; routes that follow edge directions are in
+py/graph_directed_routes.py, and the tab's result is put together in py/graph_routes.py.
 
 Each check takes the NetworkX graph and a function that gives a vertex's label, and returns
 {"verdict", "route", "reason"}: the verdict is "Yes", "No", "Unknown" or "—" (does not apply),
@@ -198,7 +199,8 @@ def search_result(graph, label, starts, closed, found_reason, none_reason):
     try:
         route = search_route(graph, starts, closed)
     except SearchLimitReached:
-        if satisfies_ore(graph):
+        # Ore's theorem is about undirected graphs.
+        if not graph.is_directed() and satisfies_ore(graph):
             return {
                 "verdict": "Yes",
                 "route": None,
@@ -292,27 +294,3 @@ def hamilton_path(graph, label):
         graph, label, hamilton_path_starts(graph), closed=False,
         found_reason=HAMILTON_PATH_FOUND, none_reason=HAMILTON_PATH_NONE,
     )
-
-
-# Routes Tab
-
-# Each route's walkthrough name in py/graph_steps.py, for its Show steps button.
-ROUTES = [
-    ("Euler trail", "Uses every edge exactly once.", euler_trail, "euler_trail"),
-    ("Euler circuit", "Uses every edge exactly once and ends where it started.", euler_circuit, "euler_circuit"),
-    ("Hamilton path", "Visits every node exactly once.", hamilton_path, "hamilton_path"),
-    ("Hamilton cycle", "Visits every node exactly once and returns to the start.", hamilton_cycle, "hamilton_cycle"),
-]
-
-
-def routes_result(graph, label):
-    rows = [
-        {"name": name, "definition": definition, "steps": steps, **check(graph, label)}
-        for name, definition, check, steps in ROUTES
-    ]
-    return {
-        "kind": "routes",
-        "title": "Euler and Hamilton routes",
-        "note": "Routes ignore edge values. Euler routes ignore nodes with no edges.",
-        "rows": rows,
-    }

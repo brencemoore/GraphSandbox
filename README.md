@@ -83,7 +83,16 @@ Click **Analyze** to open the analysis panel. Results are calculated when the pa
 | **Spectral** | Eigenvalues and unit eigenvectors of the adjacency, Laplacian and normalized Laplacian matrices |
 | **Flow** | The maximum flow from a source to a sink, its augmenting paths and a minimum cut, worked out step by step on the canvas |
 
-With directed edges, the adjacency, degree (out-degrees), Laplacian (D − A), normalized Laplacian (the random-walk Laplacian I − D⁻¹A), oriented incidence and distance matrices follow the directions: a one-way edge counts one way and a two-way edge both ways, and a note under the matrix says how. The other results ignore edge directions (except Flow), and say so when the graph has directed edges.
+When the graph has directed edges, every tab follows them: a one-way edge counts one way and a two-way edge both ways, and a note under each result says how.
+
+- **Metrics:** strongly and weakly connected, strong components, one-way and two-way edge counts, in- and out-degree sequences, connectivity and diameter along the directions, whether it is acyclic (a DAG) or a rooted tree, and reciprocity. Girth, bipartite, planar, faces, transitivity and algebraic connectivity are about the graph without directions, and say so.
+- **Routes:** routes follow the directions, and a two-way edge can be used either way. An Euler route gives each two-way edge the direction that lets every node be left as often as it is entered (found with a maximum flow); when that's impossible the tab names a node that can't be balanced.
+- **Centrality:** shortest paths, random walks and eigenvector scores follow the directions; degree centrality adds in- and out-degree.
+- **Matrices:** adjacency (rows to columns), degree (out-degrees), Laplacian (D − A), normalized Laplacian (the random-walk Laplacian I − D⁻¹A), oriented incidence and distance matrices follow the directions. The plain incidence matrix ignores them.
+- **Spectral:** the eigenvalues of the directed matrices, which can be complex (shown as a + bi).
+- **Flow:** works with directed, two-way and mixed graphs; two-way edges carry flow either way.
+
+The Fiedler vector on the canvas ignores directions.
 
 How edge values are used depends on the measure:
 
@@ -105,7 +114,7 @@ Several algorithms can be watched on the canvas. A card at the bottom of the can
 | **Metrics** → Step by step | Shortest paths from a node | Dijkstra's algorithm with edge values as distances (blank = 1): badges show the shortest distance found so far, and the green edges the shortest ways |
 | **Flow** | Maximum flow | See below |
 
-When a route can't exist for a simple reason (such as odd degrees or a node of degree 1), its walkthrough shows that reason with the nodes involved in red. Like the other analyses, these walkthroughs ignore edge directions; only the maximum flow uses them.
+When a route can't exist for a simple reason (such as odd degrees or a node of degree 1), its walkthrough shows that reason with the nodes involved in red. With directed edges, the route and shortest-path walkthroughs follow them; the components and bipartite walkthroughs ignore them and say so.
 
 #### Maximum Flow
 
@@ -130,6 +139,7 @@ Click **Compare** (on phones: the File menu → **Second workspace**) to open a 
   - If they are, it shows how the nodes map onto each other. When both graphs use the same names, the names get subscripts (A₁ ↦ C₂) to tell them apart.
   - If they are not, it gives a reason, such as different degree sequences, and a table of the invariants it compared.
   - Only structure counts: names and edge values are ignored.
+  - When either graph has directed edges, both are compared as directed graphs: a directed edge must match one pointing the same way, and a two-way edge another two-way edge. The invariants then include in/out degrees and strong components.
 - **Closing:** the × on a workspace's tab closes it and deletes its graph, after asking.
 - **Phones:** the two workspaces become tabs; only the active one is shown.
 
@@ -164,7 +174,7 @@ The **?** button in the header (on phones: the File menu → **Help & about**) g
 
 ### Settings
 
-Settings are saved in your browser and come back when you reopen the page.
+Settings are saved in your browser and come back when you reopen the page. Changes only apply when you press **Save**; if you close the dialog with unsaved changes (Cancel, ×, Escape or clicking outside), it asks whether to save them, discard them or go back to the settings.
 
 - **Applying changes:** changes apply when you press **Save**; **Cancel** discards them.
 - **Analysis:** turn automatic updates on or off (off by default), since recalculating after every edit can slow the page down on large graphs. The Flow tab only runs when you ask. Choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral, Flow) appear in the analysis panel; hidden tabs are never calculated, and hiding Flow ends its walkthrough.
@@ -202,8 +212,13 @@ js/graph/                One workspace: canvas, tools, selection, naming, undo/r
 js/workspaces.js         One or two workspaces, and which is active
 js/analysis/             Python engine, analysis panel, result views, step-by-step buttons, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications
+py/graph_model.py        The graph from the browser as NetworkX graphs (with directions as arcs)
+py/graph_results.py      Result shapes and number formatting
 py/graph_math.py         Analysis functions
+py/graph_properties.py   Metrics tab properties
+py/graph_routes.py       Routes tab
 py/graph_traversals.py   Euler and Hamilton routes
+py/graph_directed_routes.py  Euler and Hamilton routes along edge directions
 py/graph_steps.py        Step-by-step walkthroughs: entry point
 py/graph_route_steps.py  Euler and Hamilton routes, step by step
 py/graph_search_steps.py Components, bipartite check and shortest paths, step by step

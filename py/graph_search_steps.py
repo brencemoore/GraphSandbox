@@ -4,10 +4,14 @@
 - Bipartite check: a breadth-first search that puts neighbors on opposite sides (A and B); an edge
   inside one side closes an odd cycle, which is shown.
 - Shortest paths: Dijkstra's algorithm from a start node, with edge values as distances (blank = 1).
+
+With directed edges, shortest paths follow them (along arcs(graph)); components and the bipartite
+check are about the graph without directions, and their titles say so.
 """
 
 import math
 
+from graph_model import arcs, has_directed_edges
 from step_frames import Recorder, walkthrough, label, in_label_order, edge_id, edge_text
 
 
@@ -110,7 +114,8 @@ class ComponentSearch:
 def components_steps(graph, start=None):
     search = ComponentSearch(graph)
     search.run()
-    return walkthrough("Connected components", search.recorder, legend=COMPONENTS_LEGEND)
+    title = "Connected components (ignoring directions)" if has_directed_edges(graph) else "Connected components"
+    return walkthrough(title, search.recorder, legend=COMPONENTS_LEGEND)
 
 
 # Bipartite Check (Two-Coloring)
@@ -209,7 +214,8 @@ class TwoColoring:
 def two_coloring_steps(graph, start=None):
     coloring = TwoColoring(graph)
     coloring.run()
-    return walkthrough("Bipartite check", coloring.recorder, legend=TWO_COLORING_LEGEND)
+    title = "Bipartite check (ignoring directions)" if has_directed_edges(graph) else "Bipartite check"
+    return walkthrough(title, coloring.recorder, legend=TWO_COLORING_LEGEND)
 
 
 # Shortest Paths (Dijkstra)
@@ -290,6 +296,8 @@ def shortest_paths_steps(graph, start=None):
         raise ValueError("Shortest paths need edge values of 0 or more.")
 
     start = start if start in graph else in_label_order(graph, graph)[0]
-    search = Dijkstra(graph, start)
+    directed = has_directed_edges(graph)
+    search = Dijkstra(arcs(graph) if directed else graph, start)
     search.run()
-    return walkthrough("Shortest paths", search.recorder, endpoints=[start], legend=SHORTEST_PATHS_LEGEND)
+    title = "Shortest paths (following directions)" if directed else "Shortest paths"
+    return walkthrough(title, search.recorder, endpoints=[start], legend=SHORTEST_PATHS_LEGEND)

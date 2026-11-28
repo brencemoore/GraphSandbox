@@ -1,6 +1,8 @@
 """Compares the graphs of two workspaces: are they isomorphic, and how do their nodes match up?
 
-Only structure is compared: node names, edge names and edge values are ignored.
+Only structure is compared: node names, edge names and edge values are ignored. When either graph
+has directed edges, both are compared as directed graphs (arcs, see py/graph_model.py): a directed
+edge must match an edge pointing the same way, and a two-way edge another two-way edge.
 
 Returns {"isomorphic": bool, "mapping": [[first label, second label]], "reason": str,
 "checks": [[invariant, first value, second value, same]]}.
@@ -11,7 +13,7 @@ import json
 import networkx as nx
 import numpy as np
 
-from graph_math import build_graph, vertex_label
+from graph_model import arcs, build_graph, has_directed_edges, vertex_label
 
 
 MAX_LISTED = 12
@@ -82,11 +84,48 @@ INVARIANTS = [
 ]
 
 
+# Directed invariants, measured on arcs(graph): a two-way edge is a pair of opposite arcs.
+
+def two_way_count(digraph):
+    return sum(1 for tail, head in digraph.edges if digraph.has_edge(head, tail)) // 2
+
+
+def edge_count(digraph):
+    return digraph.number_of_edges() - two_way_count(digraph)
+
+
+def degree_pairs(digraph):
+    return sorted(((digraph.in_degree(vertex), digraph.out_degree(vertex)) for vertex in digraph), reverse=True)
+
+
+def pairs_text(pairs):
+    return listed([f"{arriving}/{leaving}" for arriving, leaving in pairs])
+
+
+def weak_component_sizes(digraph):
+    return sorted((len(component) for component in nx.weakly_connected_components(digraph)), reverse=True)
+
+
+def strong_component_sizes(digraph):
+    return sorted((len(component) for component in nx.strongly_connected_components(digraph)), reverse=True)
+
+
+DIRECTED_INVARIANTS = [
+    invariant("Nodes", nx.number_of_nodes, str, "They have different numbers of nodes"),
+    invariant("Edges", edge_count, str, "They have different numbers of edges"),
+    invariant("Two-way edges", two_way_count, str, "They have different numbers of two-way edges"),
+    invariant("In/out degrees", degree_pairs, pairs_text, "Their in- and out-degrees differ"),
+    invariant("Weak components", weak_component_sizes, listed, "Their components (ignoring directions) differ in size"),
+    invariant("Strong components", strong_component_sizes, listed, "Their strongly connected components differ in size"),
+    invariant("Acyclic (DAG)", nx.is_directed_acyclic_graph, yes_no, "One has a directed cycle and the other does not"),
+]
+
+
 # Each check is [name, Graph 1 value, Graph 2 value, same, difference sentence].
-def compare_invariants(first, second):
+def compare_invariants(first, second, invariants):
     checks = []
 
-    for check in INVARIANTS:
+    for check in invariants:
         first_value, second_value = check["measure"](first), check["measure"](second)
         same = check["same"](first_value, second_value) if check["same"] else first_value == second_value
         checks.append([check["name"], check["show"](first_value), check["show"](second_value), same, check["difference"]])
@@ -109,8 +148,12 @@ def compare_graphs(first_json, second_json):
     """Checks two graphs (sent as JSON) for isomorphism and returns the result as JSON."""
     first = build_graph(json.loads(first_json))
     second = build_graph(json.loads(second_json))
+    directed = has_directed_edges(first) or has_directed_edges(second)
 
-    checks = compare_invariants(first, second)
+    if directed:
+        first, second = arcs(first), arcs(second)
+
+    checks = compare_invariants(first, second, DIRECTED_INVARIANTS if directed else INVARIANTS)
     invariants_match = all(check[3] for check in checks)
 
     # The node search only runs when no invariant already rules isomorphism out.
@@ -122,7 +165,8 @@ def compare_graphs(first_json, second_json):
         result = {
             "isomorphic": True,
             "mapping": mapping_rows(first, second, mapping),
-            "reason": "Every edge of Graph 1 matches an edge of Graph 2 under this mapping of nodes.",
+            "reason": ("Every edge of Graph 1 matches an edge of Graph 2 pointing the same way under this mapping of nodes."
+                       if directed else "Every edge of Graph 1 matches an edge of Graph 2 under this mapping of nodes."),
         }
     elif invariants_match:
         result = {
@@ -134,4 +178,5 @@ def compare_graphs(first_json, second_json):
         result = {"isomorphic": False, "mapping": [], "reason": difference_reason(checks)}
 
     result["checks"] = [check[:4] for check in checks]
+    result["directed"] = directed
     return json.dumps(result)
