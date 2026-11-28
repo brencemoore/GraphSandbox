@@ -157,11 +157,11 @@ Click **Compare** (on phones: the File menu → **Second workspace**) to open a 
   | CSV node list | Node names and positions |
   | CSV adjacency matrix | Weighted matrix with node names as headers |
 
-- **Open** loads JSON, GraphML, GML, CSV edge lists, CSV adjacency matrices, and plain-text edge lists (`a b [weight]` per line).
+- **Open** loads JSON, GraphML, GML, CSV edge lists, CSV adjacency matrices, CSV node lists (nodes only), and plain-text edge lists (`a b [weight]` per line).
   - Files are converted to simple graphs (no loops or duplicate edges), and you're told what changed.
   - JSON, GraphML, GML and CSV edge lists keep where moved edge labels sit (`label_along` is the share of the way from the `label_from` node, `label_across` the distance to the side, `label_t` where the leader line meets the edge). Other programs ignore these extra fields.
   - JSON, GraphML and GML keep edge directions, flows and capacities. A graph with directed edges is saved as a directed graph, with each undirected edge as a pair of opposite edges; opening it turns such pairs back into undirected edges. CSV and text edge lists are read as undirected.
-  - CSV files don't keep the layout: opening a CSV edge list or adjacency matrix arranges the nodes automatically, so save as JSON, GraphML or GML to get the graph back exactly. A CSV node list can't be opened on its own. The Save dialog says this when a CSV format is chosen.
+  - CSV files don't keep the layout: opening a CSV edge list or adjacency matrix arranges the nodes automatically, so save as JSON, GraphML or GML to get the graph back exactly. Opening a CSV node list brings back only its nodes, at their saved positions, since it has no edges. The Save dialog says this when a CSV format is chosen.
   - Files without node positions are laid out automatically.
   - Opening replaces the current graph after asking, and can be undone.
   - Files are limited to 5 MB and 2,000 nodes.

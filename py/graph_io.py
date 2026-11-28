@@ -234,10 +234,34 @@ def read_csv(text):
     if not rows:
         raise ValueError("The file is empty.")
 
-    if [cell.strip().lower() for cell in rows[0]][:2] == ["id", "label"]:
-        raise ValueError("this is a node list without edges. Open the edge list, JSON, GraphML or GML file instead.")
+    if is_node_list(rows):
+        return read_node_rows(rows)
 
     return read_adjacency_rows(rows) if is_adjacency_csv(rows) else read_edge_rows(rows)
+
+
+# Node lists (as saved by to_nodes_csv) have id and label columns, plus x and y when known.
+def is_node_list(rows):
+    return [cell.strip().lower() for cell in rows[0]][:2] == ["id", "label"]
+
+
+def cell_at(row, column):
+    return row[column].strip() if column is not None and column < len(row) else ""
+
+
+def read_node_rows(rows):
+    """Only nodes, at their saved positions: a node list has no edges."""
+    header = rows[0]
+    columns = {key: find_column(header, (key,), None) for key in ("id", "label", "x", "y")}
+    graph = nx.Graph()
+
+    for row in rows[1:]:
+        node, label, x, y = (cell_at(row, columns[key]) for key in ("id", "label", "x", "y"))
+        graph.add_node(node, label=label or node, x=x or None, y=y or None)
+
+    # Read by import_graph and shown to the user.
+    graph.graph["notes"] = ["A node list has no edges, so only the nodes were opened."]
+    return graph
 
 
 # Plain edge lists: one "source target [weight]" per line; # starts a comment.
@@ -399,8 +423,9 @@ def import_graph(file_name, text):
         return json.dumps({"error": f"Unsupported file type. Use {supported}."})
 
     try:
-        notes = []
-        graph = to_simple_graph(reader(text), notes)
+        read = reader(text)
+        notes = list(read.graph.pop("notes", []))
+        graph = to_simple_graph(read, notes)
     except Exception as error:  # Any parsing problem is reported to the user
         return json.dumps({"error": f"Could not read {file_name}: {error}"})
 

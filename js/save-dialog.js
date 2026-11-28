@@ -50,7 +50,7 @@ const SaveDialog = (() => {
             suffix: "-nodes",
             type: "text/csv",
             help: "One row per node with its name and position on the canvas.",
-            note: "A node list has no edges, so it can't be opened here. Save the graph as JSON, GraphML or GML to open it again exactly as it is.",
+            note: "A node list has no edges. Opening one here brings back only the nodes, at their saved positions. Save as JSON, GraphML or GML to keep the whole graph.",
         },
         adjacency_csv: {
             extension: "csv",
