@@ -106,7 +106,8 @@ const AnalysisPanel = (() => {
         }
 
         try {
-            const result = await PythonEngine.run(analysisName(pane), GraphData.serialize(cy));
+            const name = analysisName(pane);
+            const result = await PythonEngine.run(name, GraphData.serialize(cy), MetricsSettings.analysisOptions(name));
 
             if (run === latestRun) {
                 container.replaceChildren(...ResultViews.render(result));
@@ -132,6 +133,14 @@ const AnalysisPanel = (() => {
         autoUpdate = enabled;
         updateRefreshButton();
         scheduleUpdate();
+    }
+
+
+    // Runs the tab again if it is the one showing, e.g. after its settings change.
+    function refreshTab(paneId) {
+        if (isOpen() && activePane()?.id === paneId) {
+            runActiveTab();
+        }
     }
 
 
@@ -200,6 +209,6 @@ const AnalysisPanel = (() => {
     }
 
 
-    return { init, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler };
+    return { init, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler, refreshTab };
 
 })();

@@ -386,7 +386,11 @@ def with_directions_note(result, graph):
     return result
 
 
-def run_analysis(name, graph_json):
+# Analyses that take options from Settings (sent as JSON), such as which Metrics properties to calculate.
+ANALYSES_WITH_OPTIONS = {"graph_properties"}
+
+
+def run_analysis(name, graph_json, options_json="{}"):
     """Runs one analysis on a graph sent as JSON and returns the result as JSON."""
     graph = build_graph(json.loads(graph_json))
 
@@ -398,7 +402,7 @@ def run_analysis(name, graph_json):
         return json.dumps({"error": "Add at least one node to analyze the graph."})
 
     try:
-        result = ANALYSES[name](graph)
+        result = ANALYSES[name](graph, json.loads(options_json)) if name in ANALYSES_WITH_OPTIONS else ANALYSES[name](graph)
         return json.dumps(result if name in DIRECTED_ANALYSES else with_directions_note(result, graph))
     except Exception as error:  # NetworkX errors are shown in the panel instead of crashing
         return json.dumps({"error": str(error)})

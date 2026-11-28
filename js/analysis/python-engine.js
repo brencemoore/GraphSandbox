@@ -78,8 +78,9 @@ const PythonEngine = (() => {
     }
 
 
-    async function run(analysisName, graphData) {
-        return JSON.parse(await call("graph_math", "run_analysis", analysisName, JSON.stringify(graphData)));
+    // options: settings some analyses use, such as which Metrics properties to calculate.
+    async function run(analysisName, graphData, options = {}) {
+        return JSON.parse(await call("graph_math", "run_analysis", analysisName, JSON.stringify(graphData), JSON.stringify(options)));
     }
 
 

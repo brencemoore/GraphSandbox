@@ -180,6 +180,7 @@ Settings are saved in your browser and come back when you reopen the page. Chang
 
 - **Applying changes:** changes apply when you press **Save**; **Cancel** discards them.
 - **Analysis:** turn automatic updates on or off (off by default), since recalculating after every edit can slow the page down on large graphs. The Flow tab only runs when you ask. Choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral, Flow) appear in the analysis panel; hidden tabs are never calculated, and hiding Flow ends its walkthrough.
+- **Metrics properties…** opens a window for turning each Metrics property on or off; properties that are off are never calculated, which helps on large graphs. Edge and node connectivity can show the number only, or the number with one smallest set of cut edges or cut vertices (finding the set takes longer, especially with directed edges). **Reset to defaults** turns everything back on with the cuts listed. Changes apply when you save Settings.
 - **Names:** default names for new nodes and edges: numbers (`1, 2`), letters (`a, b`), capitals (`A, B`), or a prefix of your choice (`v1, v2`, `e1, e2`). Edges can also have no name. Changing a style offers to rename the existing nodes or edges.
 - **Edges:** make new edges directed, from the first node to the second (off by default). Turning it off makes every edge undirected.
 - **Appearance:** labels, the node and edge counts over the canvas, the dot grid, and dark mode.

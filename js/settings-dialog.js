@@ -189,6 +189,14 @@ const SettingsDialog = (() => {
     }
 
 
+    // The Metrics properties window edits the same draft, then Settings comes back.
+    async function editMetrics() {
+        await hideDialog();
+        await MetricsSettings.edit(draft);
+        reopenWithDraft();
+    }
+
+
     // Unsaved Changes
 
     function changedCount() {
@@ -284,6 +292,7 @@ const SettingsDialog = (() => {
         dialog.addEventListener("show.bs.modal", onShow);
         dialog.addEventListener("hide.bs.modal", onHide);
         document.getElementById("saveSettings").addEventListener("click", save);
+        document.getElementById("openMetricsSettings").addEventListener("click", editMetrics);
     }
 
 

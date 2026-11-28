@@ -838,7 +838,7 @@
 
                     </div>
 
-                    <div class="form-check form-switch mb-4">
+                    <div class="form-check form-switch">
 
                         <input
                             class="form-check-input"
@@ -853,6 +853,15 @@
                         </label>
 
                     </div>
+
+                    <!-- Metrics Properties: opens js/metrics-settings.js -->
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary mt-2 mb-4"
+                        id="openMetricsSettings">
+                        <i class="bi bi-sliders me-1"></i>
+                        Metrics properties…
+                    </button>
 
 
                     <h6 class="mb-1">Names</h6>
@@ -1271,6 +1280,71 @@
                         class="btn btn-accent"
                         data-choice="save">
                         Save
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Metrics Settings Modal: opened from Settings; the list is filled in by js/metrics-settings.js -->
+    <div
+        class="modal fade"
+        id="metricsSettingsModal"
+        tabindex="-1"
+        aria-labelledby="metricsSettingsTitle"
+        aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5
+                        class="modal-title"
+                        id="metricsSettingsTitle">
+                        Metrics properties
+                    </h5>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Back to settings">
+                    </button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="form-text mt-0 mb-3">
+                        Properties that are off are never calculated, which keeps Metrics fast on large graphs.
+                        Changes apply when you save Settings.
+                    </p>
+
+                    <div id="metricsPropertyList"></div>
+
+                </div>
+
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary me-auto"
+                        id="resetMetricsSettings">
+                        Reset to defaults
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-accent"
+                        data-bs-dismiss="modal">
+                        Done
                     </button>
 
                 </div>
@@ -1927,7 +2001,7 @@
                         <li class="mb-2">
                             <i class="bi bi-gear text-body-secondary me-2"></i>
                             <strong>Settings:</strong>
-                            automatic analysis updates, which analysis tabs are shown, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas. Closing Settings with unsaved changes asks whether to save or discard them.
+                            automatic analysis updates, which analysis tabs are shown, which Metrics properties are calculated (Metrics properties…, including whether connectivity lists the cut or shows just the number), default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas. Closing Settings with unsaved changes asks whether to save or discard them.
                         </li>
                         <li>
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
@@ -2110,6 +2184,7 @@
     <script defer src="js/notify.js?v=202611180049"></script>
     <script defer src="js/confirm-dialog.js?v=202611180049"></script>
     <script defer src="js/settings-dialog.js?v=202611180049"></script>
+    <script defer src="js/metrics-settings.js?v=202611180049"></script>
     <script defer src="js/save-dialog.js?v=202611180049"></script>
     <script defer src="js/open-graph.js?v=202611180049"></script>
     <script defer src="js/workspaces.js?v=202611180049"></script>

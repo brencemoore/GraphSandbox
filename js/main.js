@@ -266,6 +266,9 @@ const SETTING_HANDLERS = {
     showMatricesTab: value => setTabVisible("matricesTab", value),
     showSpectralTab: value => setTabVisible("spectralTab", value),
     showFlowTab: value => setTabVisible("flowTab", value),
+    hiddenMetrics: () => AnalysisPanel.refreshTab("metricsTab"),
+    edgeCutDetail: () => AnalysisPanel.refreshTab("metricsTab"),
+    nodeCutDetail: () => AnalysisPanel.refreshTab("metricsTab"),
     directedEdges: setDirectedEdges,
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
@@ -355,6 +358,7 @@ function initApp() {
     StepsPanel.init(workspaces[0]);
     FlowPanel.init(workspaces[0]);
     ConfirmDialog.init();
+    MetricsSettings.init();
     SettingsDialog.init(Workspaces.visible);
     SaveDialog.init();
     OpenGraph.init();
