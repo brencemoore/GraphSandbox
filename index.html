@@ -1481,6 +1481,13 @@
             </div>
 
 
+            <!-- Label Leaders: lines from dragged edge labels back to their edges (js/graph/label-leaders.js) -->
+            <svg
+                class="position-absolute top-0 start-0 w-100 h-100 pe-none"
+                data-role="label-leaders">
+            </svg>
+
+
             <!-- Edge Preview -->
             <svg
                 class="position-absolute top-0 start-0 w-100 h-100 pe-none text-accent d-none"
@@ -1861,7 +1868,7 @@
                         <li class="mb-2">
                             <i class="bi bi-cursor text-accent me-2"></i>
                             <strong>Select:</strong>
-                            click a node or edge, or drag on empty canvas to highlight an area and select everything it touches (Shift adds). On touch screens, drag one finger. Drag a selected item to move the whole selection.
+                            click a node or edge, or drag on empty canvas to highlight an area and select everything it touches (Shift adds). On touch screens, drag one finger. Drag a selected item to move the whole selection. Drag an edge label to move just the label; once it's off its edge, a dashed line points to the edge it names. Double-click a moved label to put it back.
                         </li>
                         <li class="mb-2">
                             <i class="bi bi-crosshair text-accent me-2"></i>
@@ -2081,6 +2088,8 @@
     <script defer src="js/graph/history.js?v=202611180049"></script>
     <script defer src="js/graph/tools.js?v=202611180049"></script>
     <script defer src="js/graph/edge-direction.js?v=202611180049"></script>
+    <script defer src="js/graph/label-drag.js?v=202611180049"></script>
+    <script defer src="js/graph/label-leaders.js?v=202611180049"></script>
     <script defer src="js/graph/inspector.js?v=202611180049"></script>
     <script defer src="js/graph/fiedler-view.js?v=202611180049"></script>
     <script defer src="js/graph/step-view.js?v=202611180049"></script>

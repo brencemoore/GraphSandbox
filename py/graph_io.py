@@ -45,6 +45,11 @@ def edge_attributes(edge):
         if edge.get(key) is not None:
             attributes[attribute] = edge[key]
 
+    # Where the label was dragged to, relative to the edge's middle; left out when it sits on the edge.
+    for key, attribute in (("labelDx", "label_dx"), ("labelDy", "label_dy")):
+        if edge.get(key):
+            attributes[attribute] = edge[key]
+
     return attributes
 
 
@@ -304,6 +309,8 @@ def edge_entry(index, source, target, data, directed):
         "directed": directed,
         "flow": number_or_none(data.get("flow")),
         "capacity": number_or_none(data.get("capacity")),
+        "labelDx": number_or_none(data.get("label_dx")) or 0,
+        "labelDy": number_or_none(data.get("label_dy")) or 0,
     }
 
 

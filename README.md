@@ -37,7 +37,7 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 
 | Tool | What it does |
 |---|---|
-| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected. |
+| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected. Drag an edge label to move just the label (for example out of the way of other edges); when it no longer touches its edge, a dashed line joins it to a dot on the middle of its edge. Double-click a moved label to put it back. Label positions are kept by undo and in saved files. |
 | **Add node** | Click empty canvas to add a node. Drag empty canvas to pan. |
 | **Connect nodes** | Drag from one node to another, or click one and then the other, to add an edge. Nodes don't move with this tool. Drag empty canvas to pan. |
 | **Pan canvas** | Drag anywhere to move the view. |
@@ -208,7 +208,7 @@ The layout works down to small phones such as the iPhone SE.
 index.html               Page layout
 css/style.css            Custom styles (theme colors, tool rail, canvas grid, analysis panel)
 js/main.js               Starts the app and connects the controls
-js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, edge directions, inspector, Fiedler view, step-by-step walkthroughs
+js/graph/                One workspace: canvas, tools, selection, naming, undo/redo, edge directions, draggable edge labels, inspector, Fiedler view, step-by-step walkthroughs
 js/workspaces.js         One or two workspaces, and which is active
 js/analysis/             Python engine, analysis panel, result views, step-by-step buttons, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications

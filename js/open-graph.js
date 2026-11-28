@@ -30,6 +30,8 @@ const OpenGraph = (() => {
                 directed: edge.directed,
                 flow: edge.flow === null ? "" : String(edge.flow),
                 capacity: edge.capacity === null ? "" : String(edge.capacity),
+                labelDx: edge.labelDx,
+                labelDy: edge.labelDy,
             },
         }));
 

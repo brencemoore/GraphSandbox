@@ -119,7 +119,7 @@ const AnalysisPanel = (() => {
 
     // Waits briefly so a burst of edits (or typing a name) runs once.
     function scheduleUpdate() {
-        if (!autoUpdate || !isOpen()) {
+        if (!autoUpdate || !isOpen() || LabelDrag.isLabelMove(cy)) {
             return;
         }
 

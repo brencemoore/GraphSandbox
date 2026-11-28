@@ -78,6 +78,8 @@ const GraphCanvas = (() => {
                     "text-background-color": colors.background,
                     "text-background-opacity": 1,
                     "text-background-padding": 2,
+                    "text-margin-x": LabelDrag.styleOffset("x"),
+                    "text-margin-y": LabelDrag.styleOffset("y"),
                     "target-arrow-color": colors.edge,
                     "source-arrow-color": colors.edge,
                     "arrow-scale": 1.3,

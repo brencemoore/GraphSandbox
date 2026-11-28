@@ -50,6 +50,8 @@ const Workspace = (() => {
         workspace.fiedler = FiedlerView.create(cy, canvas, part(root, "fiedler"));
         workspace.steps = StepView.create(cy, root);
 
+        LabelDrag.create(cy, part(root, "canvas").parentElement, workspace.history, () => workspace.tools.currentTool() === "select");
+        LabelLeaders.create(cy, part(root, "label-leaders"));
         Inspector.create(cy, workspace.history, part(root, "inspector"));
         HighlightBox.create(cy, part(root, "touch-highlight"));
         bindZoomControls(workspace);

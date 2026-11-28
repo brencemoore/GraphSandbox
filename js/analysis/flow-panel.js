@@ -170,6 +170,10 @@ const FlowPanel = (() => {
 
     // An edit makes the result out of date (the canvas steps end by themselves).
     function onGraphChange() {
+        if (LabelDrag.isLabelMove(workspace.cy)) {
+            return;
+        }
+
         latestRun++;
         updateSelects();
 

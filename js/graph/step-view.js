@@ -223,7 +223,11 @@ const StepView = (() => {
         part(root, "step-next-step").addEventListener("click", () => jumpStep(1));
         scrubber.addEventListener("input", () => showFrame(Number(scrubber.value)));
 
-        cy.on("add remove data", () => hide());
+        cy.on("add remove data", () => {
+            if (!LabelDrag.isLabelMove(cy)) {
+                hide();
+            }
+        });
 
         return { show, hide, isShowing };
     }

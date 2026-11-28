@@ -85,6 +85,10 @@ const StepsPanel = (() => {
 
     // An edit makes a walkthrough that is still being worked out out of date (one on the canvas ends by itself).
     function onGraphChange() {
+        if (LabelDrag.isLabelMove(workspace.cy)) {
+            return;
+        }
+
         latestRun++;
         updateStartSelect();
     }

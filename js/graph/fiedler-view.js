@@ -162,7 +162,7 @@ const FiedlerView = (() => {
 
         // Waits briefly so a burst of edits (or typing a name) calculates once.
         function scheduleUpdate() {
-            if (!isActive()) {
+            if (!isActive() || LabelDrag.isLabelMove(cy)) {
                 return;
             }
 

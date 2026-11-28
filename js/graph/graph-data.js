@@ -5,6 +5,7 @@ const GraphData = (() => {
 
     // Blank numbers (edge values, flows and capacities) are sent as null, e.g. so Python can treat a blank value as weight 1.
     // Graphs made before flows existed have no flow or capacity at all.
+// labelDx / labelDy are how far the edge's label was dragged from its middle (js/graph/label-drag.js).
     function edgeNumber(edge, key) {
         const value = edge.data(key) ?? "";
         return value === "" ? null : Number(value);
@@ -31,6 +32,8 @@ const GraphData = (() => {
             directed: Boolean(edge.data("directed")),
             flow: edgeNumber(edge, "flow"),
             capacity: edgeNumber(edge, "capacity"),
+            labelDx: Number(edge.data("labelDx")) || 0,
+            labelDy: Number(edge.data("labelDy")) || 0,
         }));
 
         return { nodes, edges };

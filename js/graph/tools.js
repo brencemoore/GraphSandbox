@@ -516,6 +516,7 @@ const GraphTools = (() => {
 
         return {
             setTool,
+            currentTool: () => activeTool,
             deleteSelected,
             clearSelection,
             clearGraph,
