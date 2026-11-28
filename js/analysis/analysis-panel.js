@@ -136,6 +136,21 @@ const AnalysisPanel = (() => {
     }
 
 
+    // Opens the panel on the tab with this pane id (e.g. "flowTab"), for links such as ?tab=flow.
+    // Returns false, without opening, when that tab is hidden in Settings.
+    function openTab(paneId) {
+        const button = panel.querySelector(`[data-bs-target="#${paneId}"]`);
+
+        if (!isTabVisible(button)) {
+            return false;
+        }
+
+        bootstrap.Tab.getOrCreateInstance(button).show();
+        open();
+        return true;
+    }
+
+
     // Runs the tab again if it is the one showing, e.g. after its settings change.
     function refreshTab(paneId) {
         if (isOpen() && activePane()?.id === paneId) {
@@ -209,6 +224,6 @@ const AnalysisPanel = (() => {
     }
 
 
-    return { init, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler, refreshTab };
+    return { init, isOpen, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler, refreshTab, openTab };
 
 })();

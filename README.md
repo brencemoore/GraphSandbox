@@ -25,7 +25,9 @@ npm start
 
 Then open http://localhost:8000. Press Ctrl+C in the terminal to stop the server.
 
-Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet in `index.html` a new `?v=` version, so visitors' browsers download all the changed files together instead of mixing new ones with older cached copies.
+Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet in `index.html` and the guide pages a new `?v=` version, so visitors' browsers download all the changed files together instead of mixing new ones with older cached copies.
+
+The guide pages (`max-flow/`, `euler-path/`, `hamilton-cycle/`, `graph-isomorphism/`) and `sitemap.xml` are generated from `scripts/pages.js`. After changing it, run `npm run pages` and commit the result.
 
 - **Serve it, don't double-click it:** opening `index.html` directly won't work, because the Python engine can't load from a file. `npm start` runs a small server (`scripts/serve.py`) that serves the files correctly.
 - **Internet needed for analysis:** the Python packages (NumPy, SciPy, NetworkX) are downloaded from Pyodide's CDN. To keep the page fast, Python starts loading on your first click, tap or key press. The status dot in the header turns green when it's ready, usually within 10–15 seconds, and you can keep drawing meanwhile.
@@ -173,7 +175,26 @@ The graph isn't stored anywhere else, so the browser warns you before closing or
 
 ### Help
 
-The **?** button in the header (on phones: the File menu → **Help & about**) gives a short guide to the tools, the header buttons and comparing two graphs.
+The **Help** menu in the header (on phones: the File menu) opens **Help & about**, a short guide to the tools, the header buttons and comparing two graphs, and links to the guide pages.
+
+Every header button has a name screen readers announce, Analyze says whether its panel is open, the Python status is read out as it changes, and the first Tab stop is a link that skips to the drawing tools.
+
+### Guide Pages and Start Links
+
+Short pages explain the maximum flow, Euler route, Hamilton route and isomorphism tools, each with a button that opens the app straight onto that tool. They link to each other in their header, and the app links to them from its Help menu:
+
+- [Maximum flow, step by step](https://brencemoore.github.io/GraphSandbox/max-flow/)
+- [Euler paths and circuits](https://brencemoore.github.io/GraphSandbox/euler-path/)
+- [Hamilton paths and cycles](https://brencemoore.github.io/GraphSandbox/hamilton-cycle/)
+- [Graph isomorphism](https://brencemoore.github.io/GraphSandbox/graph-isomorphism/)
+
+Those buttons use options in the app's address, which also work on their own:
+
+- `?example=flow` (or `euler`, `hamilton`, `isomorphism`) loads an example graph.
+- `?tab=routes` opens the analysis panel on a tab: `metrics`, `routes`, `centrality`, `matrices`, `spectral` or `flow`.
+- `?compare` opens two workspaces side by side and checks them for isomorphism.
+
+For example, `?example=flow&tab=flow` opens the flow example with the Flow tab ready.
 
 ### Settings
 
@@ -216,6 +237,9 @@ js/graph/                One workspace: canvas, tools, selection, naming, undo/r
 js/workspaces.js         One or two workspaces, and which is active
 js/analysis/             Python engine, analysis panel, result views, step-by-step buttons, Flow tab
 js/*.js                  Settings, save/open dialogs, confirmations, notifications
+js/start-link.js         Address options (?example=, ?tab=, ?compare) that open the app on a tool
+js/examples.js           Example graphs for those options
+js/page-theme.js         Dark mode on the guide pages
 py/graph_model.py        The graph from the browser as NetworkX graphs (with directions as arcs)
 py/graph_results.py      Result shapes and number formatting
 py/graph_math.py         Analysis functions
@@ -232,6 +256,8 @@ py/graph_compare.py      Isomorphism check
 py/graph_io.py           File import and export
 scripts/serve.py         Local development server
 scripts/stamp-version.js Versions the app's file links before a deploy
+scripts/pages.js         Text of the guide pages
+scripts/build-pages.js   Writes the guide pages and sitemap.xml
 ```
 
 Much of the code in this project was generated with Claude Opus 5.5, Anthropic's AI model, through Claude Code, and then reviewed and directed by the author.

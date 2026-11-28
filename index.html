@@ -10,7 +10,7 @@
 
     <meta
         name="description"
-        content="Draw graphs in your browser and analyze them instantly: adjacency and Laplacian matrices, eigenvalues, centrality, connectivity and isomorphism. Free.">
+        content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism, with step-by-step walkthroughs. Free.">
 
     <link
         rel="canonical"
@@ -23,11 +23,11 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="GraphSandbox">
     <meta property="og:title" content="GraphSandbox – Draw and Analyze Graphs Online">
-    <meta property="og:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, connectivity and isomorphism.">
+    <meta property="og:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism.">
     <meta property="og:url" content="https://brencemoore.github.io/GraphSandbox/">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="GraphSandbox – Draw and Analyze Graphs Online">
-    <meta name="twitter:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, connectivity and isomorphism.">
+    <meta name="twitter:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism.">
 
     <script type="application/ld+json">
         {
@@ -35,7 +35,7 @@
             "@type": "WebApplication",
             "name": "GraphSandbox",
             "url": "https://brencemoore.github.io/GraphSandbox/",
-            "description": "A free browser app for drawing simple graphs and analyzing them: adjacency, Laplacian and incidence matrices, eigenvalues and eigenvectors, centrality, connectivity and isomorphism.",
+            "description": "A free browser app for drawing directed and undirected graphs and analyzing them: matrices, eigenvalues and eigenvectors, centrality, connectivity, maximum flow, Euler and Hamilton routes and isomorphism, with step-by-step walkthroughs.",
             "applicationCategory": "EducationalApplication",
             "operatingSystem": "Any (web browser)",
             "browserRequirements": "Requires JavaScript and WebAssembly",
@@ -55,6 +55,10 @@
                 "Eigenvalues and eigenvectors",
                 "Degree, betweenness, closeness, eigenvector and PageRank centrality",
                 "Edge and node connectivity",
+                "Directed, undirected and mixed graphs",
+                "Maximum flow and minimum cut, step by step",
+                "Euler paths and circuits with Fleury's algorithm",
+                "Hamilton paths and cycles with a backtracking walkthrough",
                 "Isomorphism check between two graphs",
                 "Save as PNG, JPG, JSON, GraphML, GML or CSV"
             ]
@@ -68,10 +72,17 @@
 
     <link rel="stylesheet" href="css/bootstrap.min.css">
     <link rel="stylesheet" href="css/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="css/style.css?v=202611281733">
+    <link rel="stylesheet" href="css/style.css?v=202611281832">
 </head>
 
 <body class="app-shell d-flex flex-column overflow-hidden">
+
+    <!-- Skip Link: the first stop for keyboard users -->
+    <a
+        class="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-body border rounded shadow-sm z-3"
+        href="#toolRail">
+        Skip to drawing tools
+    </a>
 
     <!-- Header -->
     <header class="d-flex align-items-center gap-2 gap-md-4 px-3 px-md-4 py-2 py-md-3 border-bottom bg-body flex-shrink-0">
@@ -94,24 +105,38 @@
             </span>
             <span
                 class="d-none d-md-inline"
-                id="pythonStatusText">
+                id="pythonStatusText"
+                aria-hidden="true">
+                Python loads on first use
+            </span>
+            <span
+                class="visually-hidden"
+                id="pythonStatusAnnouncement"
+                role="status">
                 Python loads on first use
             </span>
         </span>
 
-        <div class="d-flex align-items-center gap-1 gap-md-2 ms-auto">
+        <div
+            class="d-flex align-items-center gap-1 gap-md-2 ms-auto"
+            role="toolbar"
+            aria-label="Graph actions">
 
             <button
                 class="btn btn-link text-body-secondary fs-5 px-2"
                 id="undo"
-                title="Undo (Ctrl+Z)">
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo"
+                aria-keyshortcuts="Control+Z">
                 <i class="bi bi-arrow-90deg-left"></i>
             </button>
 
             <button
                 class="btn btn-link text-body-secondary fs-5 px-2"
                 id="redo"
-                title="Redo (Ctrl+Y)">
+                title="Redo (Ctrl+Y)"
+                aria-label="Redo"
+                aria-keyshortcuts="Control+Y">
                 <i class="bi bi-arrow-90deg-right"></i>
             </button>
 
@@ -123,7 +148,8 @@
                 <button
                     class="btn btn-outline-secondary"
                     data-action="newGraph"
-                    title="New graph">
+                    title="New graph"
+                    aria-label="New graph">
                     <i class="bi bi-file-earmark-plus d-lg-none"></i>
                     <span class="d-none d-lg-inline">New graph</span>
                 </button>
@@ -131,7 +157,8 @@
                 <button
                     class="btn btn-outline-secondary"
                     data-action="openGraph"
-                    title="Open a graph file">
+                    title="Open a graph file"
+                    aria-label="Open a graph file">
                     <i class="bi bi-folder2-open"></i>
                     <span class="d-none d-lg-inline ms-1">Open</span>
                 </button>
@@ -139,7 +166,8 @@
                 <button
                     class="btn btn-outline-secondary"
                     data-action="saveGraph"
-                    title="Save graph">
+                    title="Save graph"
+                    aria-label="Save graph">
                     <i class="bi bi-download"></i>
                     <span class="d-none d-lg-inline ms-1">Save</span>
                 </button>
@@ -147,7 +175,8 @@
                 <button
                     class="btn btn-outline-secondary"
                     data-action="addWorkspace"
-                    title="Open a second workspace">
+                    title="Open a second workspace"
+                    aria-label="Compare: open a second workspace">
                     <i class="bi bi-layout-split"></i>
                     <span class="d-none d-lg-inline ms-1">Compare</span>
                 </button>
@@ -161,7 +190,8 @@
                     type="button"
                     data-bs-toggle="dropdown"
                     aria-expanded="false"
-                    title="File">
+                    title="File, help and guides"
+                    aria-label="File, help and guides">
                     <i class="bi bi-folder2"></i>
                 </button>
 
@@ -209,6 +239,39 @@
                             Help &amp; about
                         </button>
                     </li>
+                    <li><h6 class="dropdown-header">Guides</h6></li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="max-flow/">
+                            <i class="bi bi-water me-2"></i>
+                            Maximum flow, step by step
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="euler-path/">
+                            <i class="bi bi-pencil me-2"></i>
+                            Euler paths and circuits
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="hamilton-cycle/">
+                            <i class="bi bi-signpost-split me-2"></i>
+                            Hamilton paths and cycles
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="graph-isomorphism/">
+                            <i class="bi bi-intersect me-2"></i>
+                            Graph isomorphism
+                        </a>
+                    </li>
                 </ul>
 
             </div>
@@ -219,27 +282,84 @@
                 id="openGraphFile"
                 accept=".json,.graphml,.xml,.gml,.csv,.txt,.edgelist">
 
-            <!-- Help: in the File menu on phones, where the header has no room -->
-            <button
-                class="btn btn-outline-secondary d-none d-md-inline-block"
-                data-bs-toggle="modal"
-                data-bs-target="#helpModal"
-                title="Help &amp; about">
-                <i class="bi bi-question-circle"></i>
-            </button>
+            <!-- Help & Guides: in the File menu on phones, where the header has no room -->
+            <div class="dropdown d-none d-md-block">
+
+                <button
+                    class="btn btn-outline-secondary dropdown-toggle"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    title="Help and guides"
+                    aria-label="Help and guides">
+                    <i class="bi bi-question-circle"></i>
+                    <span class="d-none d-xl-inline ms-1">Help</span>
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <button
+                            class="dropdown-item"
+                            data-bs-toggle="modal"
+                            data-bs-target="#helpModal">
+                            <i class="bi bi-question-circle me-2"></i>
+                            Help &amp; about
+                        </button>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h6 class="dropdown-header">Guides</h6></li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="max-flow/">
+                            <i class="bi bi-water me-2"></i>
+                            Maximum flow, step by step
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="euler-path/">
+                            <i class="bi bi-pencil me-2"></i>
+                            Euler paths and circuits
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="hamilton-cycle/">
+                            <i class="bi bi-signpost-split me-2"></i>
+                            Hamilton paths and cycles
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            class="dropdown-item"
+                            href="graph-isomorphism/">
+                            <i class="bi bi-intersect me-2"></i>
+                            Graph isomorphism
+                        </a>
+                    </li>
+                </ul>
+
+            </div>
 
             <button
                 class="btn btn-outline-secondary"
                 data-bs-toggle="modal"
                 data-bs-target="#settingsModal"
-                title="Settings">
+                title="Settings"
+                aria-label="Settings">
                 <i class="bi bi-gear"></i>
             </button>
 
             <button
                 class="btn btn-accent"
                 id="toggleAnalysis"
-                title="Analyze">
+                title="Analyze"
+                aria-label="Analyze"
+                aria-controls="analysisPanel"
+                aria-expanded="false">
                 <i class="bi bi-bar-chart-line"></i>
                 <span class="d-none d-sm-inline ms-1">Analyze</span>
             </button>
@@ -247,7 +367,8 @@
             <button
                 class="btn btn-accent d-none"
                 id="checkIsomorphism"
-                title="Check whether the two graphs are isomorphic">
+                title="Check whether the two graphs are isomorphic"
+                aria-label="Isomorphism check">
                 <i class="bi bi-intersect"></i>
                 <span class="d-none d-sm-inline ms-1">Isomorphism</span>
             </button>
@@ -261,7 +382,11 @@
     <main class="d-flex flex-column flex-md-row flex-grow-1 overflow-hidden">
 
         <!-- Tool Rail: a bottom bar on phones, a side rail from tablets up -->
-        <nav class="tool-rail d-flex flex-md-column gap-1 gap-md-2 p-1 p-md-2 bg-body flex-shrink-0 order-last order-md-first">
+        <nav
+            class="tool-rail d-flex flex-md-column gap-1 gap-md-2 p-1 p-md-2 bg-body flex-shrink-0 order-last order-md-first"
+            id="toolRail"
+            tabindex="-1"
+            aria-label="Drawing tools">
 
             <button
                 class="btn tool-button d-flex flex-column align-items-center gap-1 py-2 flex-fill flex-md-grow-0"
@@ -402,7 +527,8 @@
         <!-- Analysis Panel -->
         <aside
             class="analysis-panel d-flex flex-column border-start bg-body flex-shrink-0 d-none"
-            id="analysisPanel">
+            id="analysisPanel"
+            aria-label="Graph analysis">
 
             <div class="px-3 px-md-4 pt-3 pt-md-4">
 
@@ -2020,6 +2146,13 @@
                             opens a second workspace for comparing two graphs.
                         </li>
                         <li class="mb-2">
+                            <i class="bi bi-question-circle text-body-secondary me-2"></i>
+                            <strong>Help:</strong>
+                            opens this guide, or one of the guide pages below. On phones these are in the
+                            <i class="bi bi-folder2"></i>
+                            menu.
+                        </li>
+                        <li class="mb-2">
                             <i class="bi bi-gear text-body-secondary me-2"></i>
                             <strong>Settings:</strong>
                             automatic analysis updates, which analysis tabs are shown, which Metrics properties are calculated (Metrics properties…, including whether connectivity lists the cut or shows just the number), default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas. Closing Settings with unsaved changes asks whether to save or discard them.
@@ -2053,8 +2186,26 @@
                         </li>
                     </ul>
 
+                    <!-- Guides -->
+                    <h6>Guides</h6>
+
+                    <p class="small mb-2">
+                        Short guides to some of the tools, each with an example that opens here:
+                    </p>
+
+                    <ul class="small mb-4">
+                        <li class="mb-1"><a href="max-flow/">Maximum flow, step by step</a></li>
+                        <li class="mb-1"><a href="euler-path/">Euler paths and circuits</a></li>
+                        <li class="mb-1"><a href="hamilton-cycle/">Hamilton paths and cycles</a></li>
+                        <li><a href="graph-isomorphism/">Graph isomorphism</a></li>
+                    </ul>
+
                     <!-- Keyboard Shortcuts -->
                     <h6>Keyboard shortcuts</h6>
+
+                    <p class="small mb-2">
+                        <kbd>Tab</kbd> moves through the buttons; the first stop skips to the drawing tools.
+                    </p>
 
                     <p class="small mb-4">
                         <kbd>Delete</kbd> removes the selection ·
@@ -2181,36 +2332,38 @@
     <script defer src="js/pyodide/pyodide.js"></script>
 
     <!-- App files carry ?v= so a deploy never mixes new and cached files; npm run stamp updates it -->
-    <script defer src="js/settings.js?v=202611281733"></script>
-    <script defer src="js/graph/naming.js?v=202611281733"></script>
-    <script defer src="js/graph/highlight-box.js?v=202611281733"></script>
-    <script defer src="js/graph/edge-preview.js?v=202611281733"></script>
-    <script defer src="js/graph/canvas.js?v=202611281733"></script>
-    <script defer src="js/graph/history.js?v=202611281733"></script>
-    <script defer src="js/graph/tools.js?v=202611281733"></script>
-    <script defer src="js/graph/edge-direction.js?v=202611281733"></script>
-    <script defer src="js/graph/label-drag.js?v=202611281733"></script>
-    <script defer src="js/graph/label-leaders.js?v=202611281733"></script>
-    <script defer src="js/graph/inspector.js?v=202611281733"></script>
-    <script defer src="js/graph/fiedler-view.js?v=202611281733"></script>
-    <script defer src="js/graph/step-view.js?v=202611281733"></script>
-    <script defer src="js/graph/summary.js?v=202611281733"></script>
-    <script defer src="js/graph/workspace.js?v=202611281733"></script>
-    <script defer src="js/analysis/python-engine.js?v=202611281733"></script>
-    <script defer src="js/analysis/result-views.js?v=202611281733"></script>
-    <script defer src="js/analysis/analysis-panel.js?v=202611281733"></script>
-    <script defer src="js/analysis/steps-panel.js?v=202611281733"></script>
-    <script defer src="js/analysis/flow-panel.js?v=202611281733"></script>
-    <script defer src="js/graph/graph-data.js?v=202611281733"></script>
-    <script defer src="js/notify.js?v=202611281733"></script>
-    <script defer src="js/confirm-dialog.js?v=202611281733"></script>
-    <script defer src="js/settings-dialog.js?v=202611281733"></script>
-    <script defer src="js/metrics-settings.js?v=202611281733"></script>
-    <script defer src="js/save-dialog.js?v=202611281733"></script>
-    <script defer src="js/open-graph.js?v=202611281733"></script>
-    <script defer src="js/workspaces.js?v=202611281733"></script>
-    <script defer src="js/isomorphism-dialog.js?v=202611281733"></script>
-    <script defer src="js/main.js?v=202611281733"></script>
+    <script defer src="js/settings.js?v=202611281832"></script>
+    <script defer src="js/graph/naming.js?v=202611281832"></script>
+    <script defer src="js/graph/highlight-box.js?v=202611281832"></script>
+    <script defer src="js/graph/edge-preview.js?v=202611281832"></script>
+    <script defer src="js/graph/canvas.js?v=202611281832"></script>
+    <script defer src="js/graph/history.js?v=202611281832"></script>
+    <script defer src="js/graph/tools.js?v=202611281832"></script>
+    <script defer src="js/graph/edge-direction.js?v=202611281832"></script>
+    <script defer src="js/graph/label-drag.js?v=202611281832"></script>
+    <script defer src="js/graph/label-leaders.js?v=202611281832"></script>
+    <script defer src="js/graph/inspector.js?v=202611281832"></script>
+    <script defer src="js/graph/fiedler-view.js?v=202611281832"></script>
+    <script defer src="js/graph/step-view.js?v=202611281832"></script>
+    <script defer src="js/graph/summary.js?v=202611281832"></script>
+    <script defer src="js/graph/workspace.js?v=202611281832"></script>
+    <script defer src="js/analysis/python-engine.js?v=202611281832"></script>
+    <script defer src="js/analysis/result-views.js?v=202611281832"></script>
+    <script defer src="js/analysis/analysis-panel.js?v=202611281832"></script>
+    <script defer src="js/analysis/steps-panel.js?v=202611281832"></script>
+    <script defer src="js/analysis/flow-panel.js?v=202611281832"></script>
+    <script defer src="js/graph/graph-data.js?v=202611281832"></script>
+    <script defer src="js/notify.js?v=202611281832"></script>
+    <script defer src="js/confirm-dialog.js?v=202611281832"></script>
+    <script defer src="js/settings-dialog.js?v=202611281832"></script>
+    <script defer src="js/metrics-settings.js?v=202611281832"></script>
+    <script defer src="js/save-dialog.js?v=202611281832"></script>
+    <script defer src="js/open-graph.js?v=202611281832"></script>
+    <script defer src="js/workspaces.js?v=202611281832"></script>
+    <script defer src="js/isomorphism-dialog.js?v=202611281832"></script>
+    <script defer src="js/examples.js?v=202611281832"></script>
+    <script defer src="js/start-link.js?v=202611281832"></script>
+    <script defer src="js/main.js?v=202611281832"></script>
 
 </body>
 
