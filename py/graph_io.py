@@ -404,6 +404,9 @@ def import_graph(file_name, text):
     except Exception as error:  # Any parsing problem is reported to the user
         return json.dumps({"error": f"Could not read {file_name}: {error}"})
 
+    if graph.number_of_nodes() == 0:
+        return json.dumps({"error": f"{file_name} has no nodes or edges to open."})
+
     if graph.number_of_nodes() > MAX_IMPORT_NODES:
         return json.dumps({"error": f"The graph has {graph.number_of_nodes()} nodes; the sandbox opens up to {MAX_IMPORT_NODES}."})
 
