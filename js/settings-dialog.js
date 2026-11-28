@@ -1,6 +1,7 @@
 // Settings Dialog
 // Edits a draft of the settings: Save applies it (renaming existing nodes/edges if their naming
-// style changed, after asking), Cancel or closing the dialog throws it away.
+// style changed, after asking). Cancel or closing the dialog with unsaved changes asks whether to
+// save them, discard them or go back to the settings; with no changes it just closes.
 
 const SettingsDialog = (() => {
 
@@ -12,8 +13,11 @@ const SettingsDialog = (() => {
     let getWorkspaces = () => [];
     let dialog = null;
     let modal = null;
+    let unsavedDialog = null;
+    let unsavedModal = null;
     let draft = {};
     let keepDraft = false;
+    let closing = false;
 
 
     // Draft and Inputs
@@ -136,9 +140,11 @@ const SettingsDialog = (() => {
 
     // Saving
 
+    // Hides the dialog without asking about unsaved changes.
     function hideDialog() {
         return new Promise(resolve => {
             dialog.addEventListener("hidden.bs.modal", resolve, { once: true });
+            closing = true;
             modal.hide();
         });
     }
@@ -157,19 +163,100 @@ const SettingsDialog = (() => {
     }
 
 
+    function reopenWithDraft() {
+        keepDraft = true;
+        modal.show();
+    }
+
+
     // Asks before renaming; if the user says no, the dialog comes back with their edits intact.
-    async function save() {
+    async function applyDraft() {
         const kinds = kindsToRename();
-        await hideDialog();
 
         if (kinds.length > 0 && !(await confirmRename(kinds))) {
-            keepDraft = true;
-            modal.show();
+            reopenWithDraft();
             return;
         }
 
         AppSettings.update(draft);
         Notify.show(`Settings saved.${renameExisting(kinds)}`);
+    }
+
+
+    async function save() {
+        await hideDialog();
+        await applyDraft();
+    }
+
+
+    // The Metrics properties window edits the same draft, then Settings comes back.
+    async function editMetrics() {
+        await hideDialog();
+        await MetricsSettings.edit(draft);
+        reopenWithDraft();
+    }
+
+
+    // Unsaved Changes
+
+    function changedCount() {
+        const saved = AppSettings.all();
+        return Object.keys(draft).filter(key => draft[key] !== saved[key]).length;
+    }
+
+
+    // Resolves to "save", "discard" or "back"; closing the question goes back to the settings.
+    function askAboutChanges(count) {
+        let choice = "back";
+
+        document.getElementById("unsavedSettingsMessage").textContent =
+            `You changed ${count === 1 ? "1 setting" : `${count} settings`} without saving.`;
+
+        return new Promise(resolve => {
+            const onClick = event => {
+                const button = event.target.closest("[data-choice]");
+
+                if (button) {
+                    choice = button.dataset.choice;
+                    unsavedModal.hide();
+                }
+            };
+
+            unsavedDialog.addEventListener("click", onClick);
+            unsavedDialog.addEventListener("hidden.bs.modal", () => {
+                unsavedDialog.removeEventListener("click", onClick);
+                resolve(choice);
+            }, { once: true });
+
+            unsavedModal.show();
+        });
+    }
+
+
+    async function closeWithChanges(count) {
+        await hideDialog();
+        const choice = await askAboutChanges(count);
+
+        if (choice === "save") {
+            await applyDraft();
+        } else if (choice === "back") {
+            reopenWithDraft();
+        }
+    }
+
+
+    // Cancel, the close button, Escape and clicking outside all try to hide the dialog; with unsaved
+    // changes it stays open and asks first.
+    function onHide(event) {
+        const count = changedCount();
+
+        if (closing || count === 0) {
+            closing = false;
+            return;
+        }
+
+        event.preventDefault();
+        setTimeout(() => closeWithChanges(count));
     }
 
 
@@ -193,6 +280,8 @@ const SettingsDialog = (() => {
         getWorkspaces = workspacesGetter;
         dialog = document.getElementById("settingsModal");
         modal = bootstrap.Modal.getOrCreateInstance(dialog);
+        unsavedDialog = document.getElementById("unsavedSettingsModal");
+        unsavedModal = bootstrap.Modal.getOrCreateInstance(unsavedDialog);
 
         dialog.querySelectorAll("[data-setting]").forEach(input => {
             input.addEventListener(input.type === "text" ? "input" : "change", onInput);
@@ -201,7 +290,9 @@ const SettingsDialog = (() => {
         dialog.querySelectorAll("[data-bs-toggle='popover']").forEach(icon => new bootstrap.Popover(icon));
 
         dialog.addEventListener("show.bs.modal", onShow);
+        dialog.addEventListener("hide.bs.modal", onHide);
         document.getElementById("saveSettings").addEventListener("click", save);
+        document.getElementById("openMetricsSettings").addEventListener("click", editMetrics);
     }
 
 

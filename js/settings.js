@@ -7,6 +7,16 @@ const AppSettings = (() => {
 
     const DEFAULTS = {
         autoUpdate: false,
+        showMetricsTab: true,
+        showRoutesTab: true,
+        showCentralityTab: true,
+        showMatricesTab: true,
+        showSpectralTab: true,
+        showFlowTab: true,
+        hiddenMetrics: "",
+        edgeCutDetail: "list",
+        nodeCutDetail: "list",
+        directedEdges: false,
         nodeNames: "numbers",
         nodePrefix: "v",
         edgeNames: "none",

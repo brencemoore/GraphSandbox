@@ -8,6 +8,9 @@ const SaveDialog = (() => {
     const PREVIEW_LINES = 40;
     const DEFAULT_NAME = "graph";
 
+    const CSV_LAYOUT_NOTE = "CSV files don't keep the layout or edge directions. "
+        + "Opening one here arranges the nodes automatically and makes every edge undirected.";
+
     // Data formats are written by py/graph_io.py.
     const FORMATS = {
         png: {
@@ -39,19 +42,22 @@ const SaveDialog = (() => {
             extension: "csv",
             suffix: "-edges",
             type: "text/csv",
-            help: "One row per edge: source, target, name, weight. Load with pandas and nx.from_pandas_edgelist. Nodes without edges are not included.",
+            help: "One row per edge: source, target, name, weight (plus flow, capacity and moved label positions when used). Load with pandas and nx.from_pandas_edgelist. Nodes without edges are not included.",
+            note: CSV_LAYOUT_NOTE,
         },
         nodes_csv: {
             extension: "csv",
             suffix: "-nodes",
             type: "text/csv",
             help: "One row per node with its name and position on the canvas.",
+            note: "A node list has no edges. Opening one here brings back only the nodes, at their saved positions. Save as JSON, GraphML or GML to keep the whole graph.",
         },
         adjacency_csv: {
             extension: "csv",
             suffix: "-adjacency",
             type: "text/csv",
             help: "Weighted adjacency matrix with node names as row and column headers.",
+            note: CSV_LAYOUT_NOTE,
         },
     };
 
@@ -59,6 +65,7 @@ const SaveDialog = (() => {
     let modal = null;
     let formatSelect = null;
     let helpText = null;
+    let noteText = null;
     let nameInput = null;
     let extensionLabel = null;
     let preview = null;
@@ -86,6 +93,8 @@ const SaveDialog = (() => {
         suggestedName = nextSuggestion;
         extensionLabel.textContent = `.${format.extension}`;
         helpText.textContent = format.help;
+        noteText.textContent = format.note ?? "";
+        noteText.classList.toggle("d-none", !format.note);
     }
 
 
@@ -96,20 +105,56 @@ const SaveDialog = (() => {
 
     // Content
 
-    function imageOptions(output) {
-        return {
-            output,
-            full: true,
-            scale: IMAGE_SCALE,
-            bg: getComputedStyle(document.body).backgroundColor,
-        };
+    function loadPicture(uri) {
+        return new Promise((resolve, reject) => {
+            const picture = new Image();
+            picture.onload = () => resolve(picture);
+            picture.onerror = reject;
+            picture.src = uri;
+        });
     }
 
 
-    function renderImage(output) {
-        return formatSelect.value === "png"
-            ? cy.png(imageOptions(output))
-            : cy.jpg({ ...imageOptions(output), quality: JPG_QUALITY });
+    // Cytoscape draws the whole graph; the leader lines of moved edge labels live in an overlay
+    // (js/graph/label-leaders.js), so they are painted on top here.
+    async function renderPicture() {
+        const picture = await loadPicture(cy.png({
+            output: "base64uri",
+            full: true,
+            scale: IMAGE_SCALE,
+            bg: getComputedStyle(document.body).backgroundColor,
+        }));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(picture, 0, 0);
+
+        // Cytoscape also multiplies by the screen's pixel ratio, so the scale is read from the picture.
+        const box = cy.elements().boundingBox();
+        const scale = picture.width / box.w;
+        const toImage = point => ({ x: (point.x - box.x1) * scale, y: (point.y - box.y1) * scale });
+        LabelLeaders.paint(context, cy, toImage, scale);
+
+        return canvas;
+    }
+
+
+    function imageType() {
+        return formatSelect.value === "png" ? "image/png" : "image/jpeg";
+    }
+
+
+    async function imageUri() {
+        return (await renderPicture()).toDataURL(imageType(), JPG_QUALITY);
+    }
+
+
+    async function imageBlob() {
+        const canvas = await renderPicture();
+        return new Promise(resolve => canvas.toBlob(resolve, imageType(), JPG_QUALITY));
     }
 
 
@@ -164,8 +209,13 @@ const SaveDialog = (() => {
         }
 
         if (selectedFormat().image) {
-            downloadButton.disabled = false;
-            showImage(renderImage("base64uri"));
+            const uri = await imageUri();
+
+            if (request === latestRequest) {
+                downloadButton.disabled = false;
+                showImage(uri);
+            }
+
             return;
         }
 
@@ -205,7 +255,7 @@ const SaveDialog = (() => {
     async function download() {
         const format = selectedFormat();
         const blob = format.image
-            ? renderImage("blob")
+            ? await imageBlob()
             : new Blob([await graphText()], { type: format.type });
 
         downloadBlob(blob);
@@ -228,6 +278,7 @@ const SaveDialog = (() => {
         modal = bootstrap.Modal.getOrCreateInstance(dialog);
         formatSelect = document.getElementById("saveFormat");
         helpText = document.getElementById("saveFormatHelp");
+        noteText = document.getElementById("saveFormatNote");
         nameInput = document.getElementById("saveFileName");
         extensionLabel = document.getElementById("saveExtension");
         preview = document.getElementById("savePreview");

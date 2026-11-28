@@ -3,9 +3,12 @@
 
 const GraphData = (() => {
 
-    // Blank edge values are sent as null so Python can treat them as weight 1.
-    function edgeValue(edge) {
-        const value = edge.data("value");
+    // Blank numbers (edge values, flows and capacities) are sent as null, e.g. so Python can treat a blank value as weight 1.
+    // Graphs made before flows existed have no flow or capacity at all.
+// labelAlong / labelAcross are where the edge's label was dragged to, relative to the edge, and labelT
+// where along the edge its leader line points (js/graph/label-drag.js); null when the label wasn't moved.
+    function edgeNumber(edge, key) {
+        const value = edge.data(key) ?? "";
         return value === "" ? null : Number(value);
     }
 
@@ -22,10 +25,17 @@ const GraphData = (() => {
             }));
 
         const edges = cy.edges().map(edge => ({
+            id: edge.id(),
             source: edge.source().id(),
             target: edge.target().id(),
             name: edge.data("name"),
-            value: edgeValue(edge),
+            value: edgeNumber(edge, "value"),
+            directed: Boolean(edge.data("directed")),
+            flow: edgeNumber(edge, "flow"),
+            capacity: edgeNumber(edge, "capacity"),
+            labelAlong: edge.data("labelAlong") ?? null,
+            labelAcross: edge.data("labelAcross") ?? null,
+            labelT: edge.data("labelT") ?? null,
         }));
 
         return { nodes, edges };

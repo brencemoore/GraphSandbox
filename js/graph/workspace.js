@@ -1,6 +1,6 @@
 // Workspace
 // One graph canvas with everything attached to it: undo history, tools, inspector, highlight box,
-// edge preview, Fiedler vector view, counts and zoom controls. Built from the #workspaceTemplate markup.
+// edge preview, Fiedler vector view, step-by-step walkthroughs, counts and zoom controls. Built from the #workspaceTemplate markup.
 
 const Workspace = (() => {
 
@@ -48,7 +48,10 @@ const Workspace = (() => {
         workspace.header = part(root, "header");
 
         workspace.fiedler = FiedlerView.create(cy, canvas, part(root, "fiedler"));
+        workspace.steps = StepView.create(cy, root);
 
+        LabelDrag.create(cy, part(root, "canvas").parentElement, workspace.history, () => workspace.tools.currentTool() === "select");
+        LabelLeaders.create(cy, part(root, "label-leaders"));
         Inspector.create(cy, workspace.history, part(root, "inspector"));
         HighlightBox.create(cy, part(root, "touch-highlight"));
         bindZoomControls(workspace);

@@ -1,13 +1,16 @@
 """Graph files: export to and import from formats other graph tools use, via NetworkX.
 
 Export: the browser sends the same graph JSON as for analysis (nodes with id, label, x, y;
-edges with source, target, name, value). Nodes are keyed by their names when every
-name is unique, otherwise by their internal ids (names are still kept as "label").
+edges with source, target, name, value, directed, flow, capacity). Nodes are keyed by their names
+when every name is unique, otherwise by their internal ids (names are still kept as "label").
+A graph with directed edges is saved as a directed graph, with each undirected edge as a pair of
+opposite edges, so opening the file again gives back the same directions.
 
 Import: a file's text becomes {"nodes": [{"label", "x", "y"}], "edges": [{"source", "target",
-"name", "value"}], "notes": [str]} with edges pointing at node indexes, or {"error": str}.
-Graphs are turned into simple undirected graphs to match the sandbox, and laid out when the
-file has no positions.
+"name", "value", "directed", "flow", "capacity"}], "notes": [str]} with edges pointing at node
+indexes, or {"error": str}. Graphs are turned into simple graphs (no loops or parallel edges) to
+match the sandbox: in a directed graph, a pair of opposite edges becomes one undirected edge.
+Graphs are laid out when the file has no positions.
 """
 
 import csv
@@ -31,24 +34,46 @@ def node_keys(nodes):
     return {node["id"]: (node["label"] if use_labels else node["id"]) for node in nodes}
 
 
+def edge_attributes(edge):
+    """Only the attributes that are set, since some formats reject empty values."""
+    attributes = {}
+
+    if edge["name"]:
+        attributes["name"] = edge["name"]
+
+    for key, attribute in (("value", "weight"), ("flow", "flow"), ("capacity", "capacity")):
+        if edge.get(key) is not None:
+            attributes[attribute] = edge[key]
+
+    # Where the label was dragged to, relative to the edge (js/graph/label-drag.js); left out when it wasn't moved.
+    for key, attribute in (("labelAlong", "label_along"), ("labelAcross", "label_across"), ("labelT", "label_t")):
+        if edge.get(key) is not None:
+            attributes[attribute] = edge[key]
+
+    return attributes
+
+
 def export_network(graph_data):
-    """NetworkX graph with only the attributes that are set, since some formats reject empty values."""
     keys = node_keys(graph_data["nodes"])
-    graph = nx.Graph()
+    directed = any(edge.get("directed") for edge in graph_data["edges"])
+    graph = nx.DiGraph() if directed else nx.Graph()
 
     for node in graph_data["nodes"]:
         graph.add_node(keys[node["id"]], label=node["label"], x=node["x"], y=node["y"])
 
     for edge in graph_data["edges"]:
-        attributes = {}
+        source, target = keys[edge["source"]], keys[edge["target"]]
+        attributes = edge_attributes(edge)
 
-        if edge["name"]:
-            attributes["name"] = edge["name"]
+        # A moved label's spot is measured from the edge's source; files may list an undirected edge's
+        # ends either way round, so the source is saved too (see label_position).
+        if "label_along" in attributes:
+            attributes["label_from"] = source
 
-        if edge["value"] is not None:
-            attributes["weight"] = edge["value"]
+        graph.add_edge(source, target, **attributes)
 
-        graph.add_edge(keys[edge["source"]], keys[edge["target"]], **attributes)
+        if directed and not edge.get("directed"):
+            graph.add_edge(target, source, **attributes)
 
     return graph
 
@@ -81,12 +106,21 @@ def to_gml(graph):
     return "\n".join(nx.generate_gml(gml_graph))
 
 
+# Optional columns: flow and capacity, and where moved edge labels sit (see edge_attributes), are
+# only added when some edge has them. Readers find columns by name, so they can ignore the extras.
+NUMBER_EDGE_COLUMNS = ("flow", "capacity", "label_along", "label_across", "label_t")
+OPTIONAL_EDGE_COLUMNS = NUMBER_EDGE_COLUMNS + ("label_from",)
+
+
 def to_edges_csv(graph):
+    edges = list(graph.edges(data=True))
+    extra = [key for key in OPTIONAL_EDGE_COLUMNS if any(key in data for _, _, data in edges)]
+
     rows = [
-        [source, target, data.get("name", ""), data.get("weight", 1)]
-        for source, target, data in graph.edges(data=True)
+        [source, target, data.get("name", ""), data.get("weight", 1)] + [data.get(key, "") for key in extra]
+        for source, target, data in edges
     ]
-    return csv_text(["source", "target", "name", "weight"], rows)
+    return csv_text(["source", "target", "name", "weight"] + extra, rows)
 
 
 def to_nodes_csv(graph):
@@ -168,7 +202,11 @@ def read_edge_rows(rows):
     source = find_column(header, ("source", "from"), 0) if has_header else 0
     target = find_column(header, ("target", "to"), 1) if has_header else 1
     name = find_column(header, ("name", "label"), None) if has_header else None
-    weight = find_column(header, ("weight", "value"), None) if has_header else (2 if len(header) > 2 else None)
+    numbers = {
+        "weight": find_column(header, ("weight", "value"), None) if has_header else (2 if len(header) > 2 else None),
+        **{key: find_column(header, (key,), None) if has_header else None for key in NUMBER_EDGE_COLUMNS},
+    }
+    label_from = find_column(header, ("label_from",), None) if has_header else None
 
     graph = nx.Graph()
 
@@ -178,8 +216,12 @@ def read_edge_rows(rows):
         if name is not None and row[name].strip():
             attributes["name"] = row[name].strip()
 
-        if weight is not None and row[weight].strip():
-            attributes["weight"] = float(row[weight])
+        if label_from is not None and label_from < len(row) and row[label_from].strip():
+            attributes["label_from"] = row[label_from].strip()
+
+        for attribute, column in numbers.items():
+            if column is not None and column < len(row) and row[column].strip():
+                attributes[attribute] = float(row[column])
 
         graph.add_edge(row[source].strip(), row[target].strip(), **attributes)
 
@@ -192,10 +234,34 @@ def read_csv(text):
     if not rows:
         raise ValueError("The file is empty.")
 
-    if [cell.strip().lower() for cell in rows[0]][:2] == ["id", "label"]:
-        raise ValueError("this is a node list without edges. Open the edge list, JSON, GraphML or GML file instead.")
+    if is_node_list(rows):
+        return read_node_rows(rows)
 
     return read_adjacency_rows(rows) if is_adjacency_csv(rows) else read_edge_rows(rows)
+
+
+# Node lists (as saved by to_nodes_csv) have id and label columns, plus x and y when known.
+def is_node_list(rows):
+    return [cell.strip().lower() for cell in rows[0]][:2] == ["id", "label"]
+
+
+def cell_at(row, column):
+    return row[column].strip() if column is not None and column < len(row) else ""
+
+
+def read_node_rows(rows):
+    """Only nodes, at their saved positions: a node list has no edges."""
+    header = rows[0]
+    columns = {key: find_column(header, (key,), None) for key in ("id", "label", "x", "y")}
+    graph = nx.Graph()
+
+    for row in rows[1:]:
+        node, label, x, y = (cell_at(row, columns[key]) for key in ("id", "label", "x", "y"))
+        graph.add_node(node, label=label or node, x=x or None, y=y or None)
+
+    # Read by import_graph and shown to the user.
+    graph.graph["notes"] = ["A node list has no edges, so only the nodes were opened."]
+    return graph
 
 
 # Plain edge lists: one "source target [weight]" per line; # starts a comment.
@@ -224,14 +290,11 @@ READERS = {
 # Import Conversion
 
 def to_simple_graph(graph, notes):
-    """Undirected, no parallel edges, no loops: the kind of graph the sandbox edits."""
-    if graph.is_directed():
-        notes.append("Edge directions were removed.")
-
+    """No parallel edges and no loops: the kind of graph the sandbox edits. Directions are kept."""
     if graph.is_multigraph():
         notes.append("Parallel edges were merged.")
 
-    simple = nx.Graph(graph)
+    simple = nx.DiGraph(graph) if graph.is_directed() else nx.Graph(graph)
     loops = list(nx.selfloop_edges(simple))
 
     if loops:
@@ -253,14 +316,54 @@ def node_entry(node, data):
     return {"label": str(label), "x": number_or_none(data.get("x")), "y": number_or_none(data.get("y"))}
 
 
-def edge_entry(index, source, target, data):
+def sandbox_edges(graph, notes):
+    """(source, target, data, directed) for each edge; a pair of opposite directed edges becomes one undirected edge."""
+    if not graph.is_directed():
+        return [(source, target, data, False) for source, target, data in graph.edges(data=True)]
+
+    edges = []
+    paired = set()
+
+    for source, target, data in graph.edges(data=True):
+        if not graph.has_edge(target, source):
+            edges.append((source, target, data, True))
+        elif (target, source) not in paired:
+            paired.add((source, target))
+            edges.append((source, target, data, False))
+
+    if paired:
+        notes.append("Pairs of opposite edges became undirected edges.")
+
+    return edges
+
+
+def edge_entry(index, source, target, data, directed):
     name = data.get("name") or data.get("label") or ""
     return {
         "source": index[source],
         "target": index[target],
         "name": str(name),
         "value": number_or_none(data.get("weight", data.get("value"))),
+        "directed": directed,
+        "flow": number_or_none(data.get("flow")),
+        "capacity": number_or_none(data.get("capacity")),
+        **label_position(source, data),
     }
+
+
+def label_position(source, data):
+    """Where a moved label sits, measured from this edge's source: flipped when the file measured it
+    from the other end."""
+    along = number_or_none(data.get("label_along"))
+    across = number_or_none(data.get("label_across"))
+    anchor = number_or_none(data.get("label_t"))
+    start = data.get("label_from")
+
+    if along is not None and start is not None and str(start) != str(source):
+        along, across = 1 - along, -(across or 0)
+        anchor = None if anchor is None else 1 - anchor
+
+    return {"labelAlong": along, "labelAcross": across, "labelT": anchor}
 
 
 # A blank value already counts as 1, so values of 1 are left blank to keep edge labels clean.
@@ -272,6 +375,8 @@ def drop_unit_weights(edges):
 
 def layout_positions(graph):
     """Positions for files that have none: Kamada-Kawai for small connected graphs, spring otherwise."""
+    graph = graph.to_undirected(as_view=True)
+
     if graph.number_of_nodes() <= KAMADA_KAWAI_LIMIT and nx.is_connected(graph):
         positions = nx.kamada_kawai_layout(graph)
     else:
@@ -296,7 +401,7 @@ def browser_graph(graph, notes):
     index = {node: position for position, node in enumerate(nodes)}
 
     node_entries = [node_entry(node, graph.nodes[node]) for node in nodes]
-    edge_entries = [edge_entry(index, source, target, data) for source, target, data in graph.edges(data=True)]
+    edge_entries = [edge_entry(index, *edge) for edge in sandbox_edges(graph, notes)]
     drop_unit_weights(edge_entries)
 
     if node_entries:
@@ -318,10 +423,14 @@ def import_graph(file_name, text):
         return json.dumps({"error": f"Unsupported file type. Use {supported}."})
 
     try:
-        notes = []
-        graph = to_simple_graph(reader(text), notes)
+        read = reader(text)
+        notes = list(read.graph.pop("notes", []))
+        graph = to_simple_graph(read, notes)
     except Exception as error:  # Any parsing problem is reported to the user
         return json.dumps({"error": f"Could not read {file_name}: {error}"})
+
+    if graph.number_of_nodes() == 0:
+        return json.dumps({"error": f"{file_name} has no nodes or edges to open."})
 
     if graph.number_of_nodes() > MAX_IMPORT_NODES:
         return json.dumps({"error": f"The graph has {graph.number_of_nodes()} nodes; the sandbox opens up to {MAX_IMPORT_NODES}."})

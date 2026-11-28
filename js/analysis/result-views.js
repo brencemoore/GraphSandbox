@@ -40,8 +40,9 @@ const ResultViews = (() => {
 
     // Properties: highlighted stats in a row of cards, then a list.
 
+    // Some highlights can be turned off in Settings, so the cards share the row between the rest.
     function statCards(highlights) {
-        const row = createElement("div", "row row-cols-4 g-0 border rounded-3 text-center mb-4");
+        const row = createElement("div", `row row-cols-${highlights.length} g-0 border rounded-3 text-center mb-4`);
 
         highlights.forEach(([name, value], index) => {
             const cell = createElement("div", index > 0 ? "col py-3 border-start" : "col py-3");
@@ -73,7 +74,8 @@ const ResultViews = (() => {
 
 
     function properties(result) {
-        return [statCards(result.highlights), heading(result), propertyList(result.rows)];
+        const cards = result.highlights.length > 0 ? [statCards(result.highlights)] : [];
+        return [...cards, heading(result), propertyList(result.rows)];
     }
 
 
@@ -117,6 +119,16 @@ const ResultViews = (() => {
     };
 
 
+    // Starts the route's walkthrough on the canvas (js/analysis/steps-panel.js).
+    function stepsButton(name) {
+        const button = createElement("button", "btn btn-sm btn-outline-secondary mt-2");
+        button.type = "button";
+        button.dataset.steps = name;
+        button.append(createElement("i", "bi bi-eye me-1"), "Show the steps");
+        return button;
+    }
+
+
     function routeCard(route) {
         const card = createElement("div", "border rounded-3 p-3");
 
@@ -133,6 +145,11 @@ const ResultViews = (() => {
         }
 
         card.append(createElement("div", "small", route.reason));
+
+        if (route.steps) {
+            card.append(stepsButton(route.steps));
+        }
+
         return card;
     }
 

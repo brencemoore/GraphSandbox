@@ -28,7 +28,22 @@ const GraphCanvas = (() => {
             accent: cssVariable("--gs-accent"),
             accentHover: cssVariable("--gs-accent-hover"),
             accentSubtle: cssVariable("--gs-accent-subtle"),
+            source: cssVariable("--bs-primary"),
+            current: cssVariable("--bs-warning"),
+            currentSubtle: cssVariable("--bs-warning-bg-subtle"),
+            visited: cssVariable("--bs-info"),
+            visitedSubtle: cssVariable("--bs-info-bg-subtle"),
+            path: cssVariable("--bs-success"),
+            pathSubtle: cssVariable("--bs-success-bg-subtle"),
+            rejected: cssVariable("--bs-danger"),
+            rejectedSubtle: cssVariable("--bs-danger-bg-subtle"),
         };
+    }
+
+
+    // A walkthrough (js/graph/step-view.js) can show its own edge label, kept in the edge's scratch.
+    function edgeLabel(labelsVisible) {
+        return edge => edge.scratch("stepLabel") ?? (labelsVisible ? GraphNaming.edgeLabel(edge) : "");
     }
 
 
@@ -57,14 +72,49 @@ const GraphCanvas = (() => {
                     "width": 2,
                     "line-color": colors.edge,
                     "curve-style": "straight",
-                    "label": labelsVisible ? GraphNaming.edgeLabel : "",
+                    "label": edgeLabel(labelsVisible),
                     "color": colors.text,
                     "font-size": 12,
                     "text-background-color": colors.background,
                     "text-background-opacity": 1,
                     "text-background-padding": 2,
+                    "text-margin-x": LabelDrag.styleOffset("x"),
+                    "text-margin-y": LabelDrag.styleOffset("y"),
+                    "target-arrow-color": colors.edge,
+                    "source-arrow-color": colors.edge,
+                    "arrow-scale": 1.3,
                 },
             },
+            {
+                selector: "edge[?directed]",
+                style: {
+                    "target-arrow-shape": "triangle",
+                },
+            },
+        ];
+    }
+
+
+    // With directed edges on, an edge that goes both ways has an arrow at each end.
+    function twoWayStyles(twoWayArrows) {
+        if (!twoWayArrows) {
+            return [];
+        }
+
+        return [
+            {
+                selector: "edge[!directed]",
+                style: {
+                    "source-arrow-shape": "triangle",
+                    "target-arrow-shape": "triangle",
+                },
+            },
+        ];
+    }
+
+
+    function selectionStyles(colors) {
+        return [
             {
                 selector: "node:selected",
                 style: {
@@ -78,6 +128,8 @@ const GraphCanvas = (() => {
                 style: {
                     "width": 3,
                     "line-color": colors.accent,
+                    "target-arrow-color": colors.accent,
+                    "source-arrow-color": colors.accent,
                 },
             },
         ];
@@ -94,6 +146,46 @@ const GraphCanvas = (() => {
                     "color": node => node.scratch("color").text,
                 },
             },
+        ];
+    }
+
+
+    // Walkthroughs (js/graph/step-view.js): what is being looked at is yellow, what has been visited blue,
+    // the route or result green and what is rejected red. Edges that cannot be used are dashed, endpoints
+    // (a start, a source and sink) get a double border, and arrows show which way undirected edges carry flow.
+    function edgeHighlight(color) {
+        return {
+            "width": 4,
+            "line-color": color,
+            "target-arrow-color": color,
+            "source-arrow-color": color,
+        };
+    }
+
+
+    function nodeHighlight(border, fill) {
+        return {
+            "border-width": 3,
+            "border-color": border,
+            "background-color": fill,
+        };
+    }
+
+
+    function stepStyles(colors) {
+        return [
+            { selector: "node.step-visited", style: nodeHighlight(colors.visited, colors.visitedSubtle) },
+            { selector: "node.step-path", style: nodeHighlight(colors.path, colors.pathSubtle) },
+            { selector: "node.step-rejected", style: nodeHighlight(colors.rejected, colors.rejectedSubtle) },
+            { selector: "node.step-current", style: nodeHighlight(colors.current, colors.currentSubtle) },
+            { selector: "node.step-endpoint", style: { "border-width": 5, "border-style": "double" } },
+            { selector: "edge.step-forward", style: { "target-arrow-shape": "triangle", "source-arrow-shape": "none" } },
+            { selector: "edge.step-backward", style: { "target-arrow-shape": "none", "source-arrow-shape": "triangle" } },
+            { selector: "edge.step-visited", style: edgeHighlight(colors.visited) },
+            { selector: "edge.step-path", style: edgeHighlight(colors.path) },
+            { selector: "edge.step-rejected", style: edgeHighlight(colors.rejected) },
+            { selector: "edge.step-current", style: edgeHighlight(colors.current) },
+            { selector: "edge.step-skipped", style: { ...edgeHighlight(colors.edge), "line-style": "dashed" } },
         ];
     }
 
@@ -142,9 +234,17 @@ const GraphCanvas = (() => {
     }
 
 
-    function buildStyle(labelsVisible) {
+    function buildStyle(labelsVisible, twoWayArrows) {
         const colors = themeColors();
-        return [...baseStyles(colors, labelsVisible), ...colorStyles(), ...hoverStyles(colors), ...connectStyles(colors)];
+        return [
+            ...baseStyles(colors, labelsVisible),
+            ...twoWayStyles(twoWayArrows),
+            ...selectionStyles(colors),
+            ...colorStyles(),
+            ...stepStyles(colors),
+            ...hoverStyles(colors),
+            ...connectStyles(colors),
+        ];
     }
 
 
@@ -152,11 +252,12 @@ const GraphCanvas = (() => {
 
     function create(container) {
         let labelsVisible = true;
+        let twoWayArrows = false;
         let snapping = false;
 
         const cy = cytoscape({
             container,
-            style: buildStyle(labelsVisible),
+            style: buildStyle(labelsVisible, twoWayArrows),
             layout: { name: "preset" },
             minZoom: 0.2,
             maxZoom: 4,
@@ -166,12 +267,18 @@ const GraphCanvas = (() => {
         // Styling
 
         function refreshStyle() {
-            cy.style(buildStyle(labelsVisible));
+            cy.style(buildStyle(labelsVisible, twoWayArrows));
         }
 
 
         function setLabelsVisible(visible) {
             labelsVisible = visible;
+            refreshStyle();
+        }
+
+
+        function setTwoWayArrows(visible) {
+            twoWayArrows = visible;
             refreshStyle();
         }
 
@@ -299,6 +406,7 @@ const GraphCanvas = (() => {
             cy,
             refreshStyle,
             setLabelsVisible,
+            setTwoWayArrows,
             setNodeColors,
             setGridVisible,
             setSnapToGrid,

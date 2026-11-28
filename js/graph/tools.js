@@ -34,6 +34,7 @@ const GraphTools = (() => {
         let activeTool = "select";
         let edgeSource = null;
         let dragStartState = null;
+        let nodeDrag = null;
         let edgeDrag = null;
         let connectPress = null;
 
@@ -70,9 +71,33 @@ const GraphTools = (() => {
         }
 
 
-        // Simple graph: no loops and no parallel edges.
+        // With the directed setting on, connecting two nodes that already share an edge redirects it:
+        // against a one-way edge (b to a along a → b) it goes both ways; along a two-way edge it points the new way.
+        function redirectEdge(edge, source) {
+            if (!AppSettings.get("directedEdges")) {
+                return;
+            }
+
+            if (edge.data("directed") && edge.target().same(source)) {
+                history.record();
+                EdgeDirection.makeTwoWay(edge);
+            } else if (!edge.data("directed")) {
+                history.record();
+                EdgeDirection.pointFrom(cy, edge, source);
+            }
+        }
+
+
+        // Simple graph: no loops and no parallel edges. With the directed setting on, the edge points from source to target.
         function addEdge(source, target) {
-            if (source.same(target) || source.edgesWith(target).nonempty()) {
+            const existing = source.edgesWith(target);
+
+            if (existing.nonempty()) {
+                redirectEdge(existing, source);
+                return;
+            }
+
+            if (source.same(target)) {
                 return;
             }
 
@@ -81,7 +106,15 @@ const GraphTools = (() => {
             history.record();
             cy.add({
                 group: "edges",
-                data: { source: source.id(), target: target.id(), name, value: "" },
+                data: {
+                    source: source.id(),
+                    target: target.id(),
+                    name,
+                    value: "",
+                    directed: AppSettings.get("directedEdges"),
+                    flow: "",
+                    capacity: "",
+                },
             });
         }
 
@@ -145,6 +178,17 @@ const GraphTools = (() => {
 
         function renameEdges() {
             return renameAll(cy.edges(), "name", AppSettings.get("edgeNames"), AppSettings.get("edgePrefix"), () => "");
+        }
+
+
+        // Called when the directed setting is turned off; undo brings the directions back.
+        function makeAllUndirected() {
+            const directed = cy.edges("[?directed]");
+
+            if (directed.nonempty()) {
+                history.record();
+                directed.forEach(EdgeDirection.makeTwoWay);
+            }
         }
 
 
@@ -376,14 +420,37 @@ const GraphTools = (() => {
         }
 
 
-        // Dragging a node moves every selected node, so one snapshot covers the whole move.
-        function onGrabNode() {
+        // Dragging a selected node moves every selected node (Cytoscape does that) and the ends of every
+        // selected edge, so everything selected moves together; one snapshot covers the whole move.
+        function onGrabNode(event) {
+            const node = event.target;
             dragStartState = history.snapshot();
+
+            nodeDrag = node.selected()
+                ? { node, lastPosition: { ...node.position() }, followers: cy.edges(":selected").connectedNodes().not(":selected") }
+                : null;
+        }
+
+
+        function onDragNode(event) {
+            if (!nodeDrag || !event.target.same(nodeDrag.node)) {
+                return;
+            }
+
+            const position = nodeDrag.node.position();
+            nodeDrag.followers.shift({ x: position.x - nodeDrag.lastPosition.x, y: position.y - nodeDrag.lastPosition.y });
+            nodeDrag.lastPosition = { ...position };
         }
 
 
         function onDropNode(event) {
             snapNodes(event.target);
+
+            if (nodeDrag) {
+                snapNodes(nodeDrag.followers);
+                nodeDrag = null;
+            }
+
             history.record(dragStartState);
         }
 
@@ -459,6 +526,7 @@ const GraphTools = (() => {
         cy.on("mouseout", "node", onLeaveNode);
         cy.on("mousemove", onPointerMove);
         cy.on("grabon", "node", onGrabNode);
+        cy.on("drag", "node", onDragNode);
         cy.on("dragfreeon", "node", onDropNode);
         cy.on("tapstart", "edge", onEdgePress);
         cy.on("tapdrag", onPointerDrag);
@@ -473,6 +541,7 @@ const GraphTools = (() => {
 
         return {
             setTool,
+            currentTool: () => activeTool,
             deleteSelected,
             clearSelection,
             clearGraph,
@@ -480,6 +549,7 @@ const GraphTools = (() => {
             renameNodes,
             renameEdges,
             snapAllToGrid,
+            makeAllUndirected,
             undo,
             redo,
         };

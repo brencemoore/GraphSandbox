@@ -160,8 +160,11 @@ function onWorkspacesChange() {
 
     if (split) {
         AnalysisPanel.close();
+        Workspaces.all().forEach(workspace => workspace.steps.hide());
     } else {
         AnalysisPanel.setGraph(activeWorkspace().cy);
+        StepsPanel.setWorkspace(activeWorkspace());
+        FlowPanel.setWorkspace(activeWorkspace());
     }
 
     updateWorkspaceHeaders();
@@ -182,6 +185,7 @@ function bindControls() {
     });
 
     bindFileActions();
+    bindButton("toggleDirected", toggleDirected);
     bindButton("deleteSelected", () => activeWorkspace().tools.deleteSelected());
     bindButton("undo", () => activeWorkspace().tools.undo());
     bindButton("redo", () => activeWorkspace().tools.redo());
@@ -230,10 +234,75 @@ function updateGridSnapping() {
 }
 
 
+// The tool rail button shows whether new edges are directed; pressing it switches the setting.
+function showDirectedButton(enabled) {
+    const button = document.getElementById("toggleDirected");
+
+    button.setAttribute("aria-pressed", String(enabled));
+    button.title = enabled
+        ? "New edges are directed. Switch to undirected (makes every edge undirected; Undo brings directions back)"
+        : "New edges are undirected. Switch to directed";
+    button.querySelector("[data-role='directed-icon']").className = `bi ${enabled ? "bi-arrow-right" : "bi-dash-lg"} fs-5`;
+    button.querySelector("[data-role='directed-label']").textContent = enabled ? "Directed" : "Undirected";
+}
+
+
+function directedEdgeCount() {
+    return Workspaces.all().reduce((count, workspace) => count + workspace.cy.edges("[?directed]").length, 0);
+}
+
+
+function toggleDirected() {
+    const enabled = !AppSettings.get("directedEdges");
+    const undirected = enabled ? 0 : directedEdgeCount();
+
+    AppSettings.update({ directedEdges: enabled });
+
+    if (undirected > 0) {
+        Notify.show(`Every edge is undirected now (${undirected} changed). Undo brings their directions back.`);
+    }
+}
+
+
+// Two-way edges get an arrow at each end while directed edges are on; turning the setting off makes every edge undirected.
+// At startup (applyAll) nothing is drawn yet, so this only changes edges when the setting is switched off.
+function setDirectedEdges(enabled) {
+    showDirectedButton(enabled);
+
+    Workspaces.all().forEach(workspace => {
+        workspace.canvas.setTwoWayArrows(enabled);
+
+        if (!enabled) {
+            workspace.tools.makeAllUndirected();
+        }
+    });
+}
+
+
+// Hiding a tab also ends a walkthrough on the canvas that it started.
+function setTabVisible(paneId, visible) {
+    AnalysisPanel.setTabVisible(paneId, visible);
+
+    if (!visible) {
+        Workspaces.all().forEach(workspace => workspace.steps.hide(paneId));
+    }
+}
+
+
 // Naming settings need no handler here: tools read them when naming, and the
 // settings dialog renames existing nodes and edges when they change.
 const SETTING_HANDLERS = {
     autoUpdate: value => AnalysisPanel.setAutoUpdate(value),
+    showMetricsTab: value => setTabVisible("metricsTab", value),
+    showRoutesTab: value => setTabVisible("routesTab", value),
+    showCentralityTab: value => setTabVisible("centralityTab", value),
+    showMatricesTab: value => setTabVisible("matricesTab", value),
+    showSpectralTab: value => setTabVisible("spectralTab", value),
+    showFlowTab: value => setTabVisible("flowTab", value),
+    hiddenMetrics: () => AnalysisPanel.refreshTab("metricsTab"),
+    edgeCutDetail: () => AnalysisPanel.refreshTab("metricsTab"),
+    nodeCutDetail: () => AnalysisPanel.refreshTab("metricsTab"),
+    directedEdges: setDirectedEdges,
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
     showGrid: value => {
@@ -319,7 +388,10 @@ function initApp() {
     Workspaces.init(workspaces);
 
     AnalysisPanel.init(workspaces[0].cy, resizeCanvases);
+    StepsPanel.init(workspaces[0]);
+    FlowPanel.init(workspaces[0]);
     ConfirmDialog.init();
+    MetricsSettings.init();
     SettingsDialog.init(Workspaces.visible);
     SaveDialog.init();
     OpenGraph.init();
