@@ -8,6 +8,9 @@ const SaveDialog = (() => {
     const PREVIEW_LINES = 40;
     const DEFAULT_NAME = "graph";
 
+    const CSV_LAYOUT_NOTE = "CSV files don't keep the layout or edge directions. "
+        + "Opening one here arranges the nodes automatically and makes every edge undirected.";
+
     // Data formats are written by py/graph_io.py.
     const FORMATS = {
         png: {
@@ -40,18 +43,21 @@ const SaveDialog = (() => {
             suffix: "-edges",
             type: "text/csv",
             help: "One row per edge: source, target, name, weight (plus flow, capacity and moved label positions when used). Load with pandas and nx.from_pandas_edgelist. Nodes without edges are not included.",
+            note: CSV_LAYOUT_NOTE,
         },
         nodes_csv: {
             extension: "csv",
             suffix: "-nodes",
             type: "text/csv",
             help: "One row per node with its name and position on the canvas.",
+            note: "A node list has no edges, so it can't be opened here. Save the graph as JSON, GraphML or GML to open it again exactly as it is.",
         },
         adjacency_csv: {
             extension: "csv",
             suffix: "-adjacency",
             type: "text/csv",
             help: "Weighted adjacency matrix with node names as row and column headers.",
+            note: CSV_LAYOUT_NOTE,
         },
     };
 
@@ -59,6 +65,7 @@ const SaveDialog = (() => {
     let modal = null;
     let formatSelect = null;
     let helpText = null;
+    let noteText = null;
     let nameInput = null;
     let extensionLabel = null;
     let preview = null;
@@ -86,6 +93,8 @@ const SaveDialog = (() => {
         suggestedName = nextSuggestion;
         extensionLabel.textContent = `.${format.extension}`;
         helpText.textContent = format.help;
+        noteText.textContent = format.note ?? "";
+        noteText.classList.toggle("d-none", !format.note);
     }
 
 
@@ -269,6 +278,7 @@ const SaveDialog = (() => {
         modal = bootstrap.Modal.getOrCreateInstance(dialog);
         formatSelect = document.getElementById("saveFormat");
         helpText = document.getElementById("saveFormatHelp");
+        noteText = document.getElementById("saveFormatNote");
         nameInput = document.getElementById("saveFileName");
         extensionLabel = document.getElementById("saveExtension");
         preview = document.getElementById("savePreview");
