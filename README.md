@@ -37,7 +37,7 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 
 | Tool | What it does |
 |---|---|
-| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected, including both ends of every selected edge. Drag an edge label to move just the label (for example out of the way of other edges); when it no longer touches its edge, a dashed line joins it to a dot on its edge, at the last spot the label touched it. A moved label keeps its place relative to the edge: when the edge's nodes move, it turns and stretches along with the edge. Double-click a moved label to put it back. Label positions are kept by undo and in saved files. |
+| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected, including both ends of every selected edge. Drag an edge label to move just the label (for example out of the way of other edges); when it no longer touches its edge, a dashed line aimed at the label's center joins it to a dot on its edge, at the last spot the label touched it. A moved label keeps its place relative to the edge: when the edge's nodes move, it turns and stretches along with the edge. Double-click a moved label to put it back. Label positions are kept by undo, in saved JSON, GraphML, GML and CSV edge list files, and the leader lines appear in saved pictures. |
 | **Add node** | Click empty canvas to add a node. Drag empty canvas to pan. |
 | **Connect nodes** | Drag from one node to another, or click one and then the other, to add an edge. Nodes don't move with this tool. Drag empty canvas to pan. |
 | **Pan canvas** | Drag anywhere to move the view. |
@@ -149,16 +149,17 @@ Click **Compare** (on phones: the File menu → **Second workspace**) to open a 
 
   | Format | Opens in |
   |---|---|
-  | PNG, JPG | Images of the whole graph |
+  | PNG, JPG | Images of the whole graph, including the lines from moved edge labels |
   | JSON | NetworkX `node_link_graph(data, edges="edges")`, D3 and other JavaScript libraries |
   | GraphML | NetworkX, igraph, Gephi and Cytoscape |
   | GML | NetworkX, igraph and Gephi |
-  | CSV edge list | `source, target, name, weight` (plus `flow, capacity` when set); works with pandas and `nx.from_pandas_edgelist` |
+  | CSV edge list | `source, target, name, weight` (plus `flow, capacity` when set, and `label_along, label_across, label_t, label_from` for moved edge labels); works with pandas and `nx.from_pandas_edgelist` |
   | CSV node list | Node names and positions |
   | CSV adjacency matrix | Weighted matrix with node names as headers |
 
 - **Open** loads JSON, GraphML, GML, CSV edge lists, CSV adjacency matrices, and plain-text edge lists (`a b [weight]` per line).
   - Files are converted to simple graphs (no loops or duplicate edges), and you're told what changed.
+  - JSON, GraphML, GML and CSV edge lists keep where moved edge labels sit (`label_along` is the share of the way from the `label_from` node, `label_across` the distance to the side, `label_t` where the leader line meets the edge). Other programs ignore these extra fields.
   - JSON, GraphML and GML keep edge directions, flows and capacities. A graph with directed edges is saved as a directed graph, with each undirected edge as a pair of opposite edges; opening it turns such pairs back into undirected edges. CSV and text edge lists are read as undirected.
   - Files without node positions are laid out automatically.
   - Opening replaces the current graph after asking, and can be undone.

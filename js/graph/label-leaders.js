@@ -8,6 +8,8 @@ const LabelLeaders = (() => {
     const SVG = "http://www.w3.org/2000/svg";
     const TOUCH_PADDING = 3;
     const DOT_RADIUS = 3;
+    const LINE_WIDTH = 1.5;
+    const DASHES = [4, 3];
 
 
     function svgElement(name, attributes) {
@@ -50,8 +52,26 @@ const LabelLeaders = (() => {
     }
 
 
-    function nearestPointOnBox(point, box) {
-        return { x: Math.min(Math.max(point.x, box.x1), box.x2), y: Math.min(Math.max(point.y, box.y1), box.y2) };
+    function centerOf(box) {
+        return { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 };
+    }
+
+
+    // Where the line from point (outside the box) toward the box's center enters the box, so the line
+    // aims at the label's center without covering its text.
+    function borderToward(point, box) {
+        const center = centerOf(box);
+        const step = { x: center.x - point.x, y: center.y - point.y };
+        let entry = 0;
+
+        for (const [axis, low, high] of [["x", box.x1, box.x2], ["y", box.y1, box.y2]]) {
+            if (point[axis] < low || point[axis] > high) {
+                const side = point[axis] < low ? low : high;
+                entry = Math.max(entry, (side - point[axis]) / step[axis]);
+            }
+        }
+
+        return { x: point.x + step.x * entry, y: point.y + step.y * entry };
     }
 
 
@@ -83,7 +103,7 @@ const LabelLeaders = (() => {
             return null;
         }
 
-        return closestFraction(a, b, { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 });
+        return closestFraction(a, b, centerOf(box));
     }
 
 
@@ -96,11 +116,17 @@ const LabelLeaders = (() => {
         }
 
         const anchor = pointAlong(edge.sourceEndpoint(), edge.targetEndpoint(), LabelDrag.anchorOf(edge));
-        return { anchor, end: nearestPointOnBox(anchor, box), color: edge.style("line-color") };
+        return { anchor, end: borderToward(anchor, box), color: edge.style("line-color") };
     }
 
 
-    // Drawing
+    // Every leader line to draw, in graph units.
+    function leadersOf(cy) {
+        return cy.edges().map(leaderFor).filter(leader => leader !== null);
+    }
+
+
+    // Drawing on the canvas
 
     function create(cy, svg) {
         let drawScheduled = false;
@@ -123,8 +149,8 @@ const LabelLeaders = (() => {
                 "x2": end.x,
                 "y2": end.y,
                 "stroke": leader.color,
-                "stroke-width": 1.5,
-                "stroke-dasharray": "4 3",
+                "stroke-width": LINE_WIDTH,
+                "stroke-dasharray": DASHES.join(" "),
             }));
 
             svg.append(svgElement("circle", { "cx": anchor.x, "cy": anchor.y, "r": DOT_RADIUS, "fill": leader.color }));
@@ -134,13 +160,7 @@ const LabelLeaders = (() => {
         function draw() {
             drawScheduled = false;
             svg.replaceChildren();
-            cy.edges().forEach(edge => {
-                const leader = leaderFor(edge);
-
-                if (leader) {
-                    drawLeader(leader);
-                }
-            });
+            leadersOf(cy).forEach(drawLeader);
         }
 
 
@@ -156,6 +176,31 @@ const LabelLeaders = (() => {
     }
 
 
-    return { create, touchingSpot };
+    // Drawing on a saved picture
+    // toImage turns a point in graph units into the picture's pixels; scale is pixels per graph unit.
+
+    function paint(context, cy, toImage, scale) {
+        leadersOf(cy).forEach(leader => {
+            const anchor = toImage(leader.anchor);
+            const end = toImage(leader.end);
+
+            context.strokeStyle = leader.color;
+            context.fillStyle = leader.color;
+            context.lineWidth = LINE_WIDTH * scale;
+            context.setLineDash(DASHES.map(length => length * scale));
+
+            context.beginPath();
+            context.moveTo(anchor.x, anchor.y);
+            context.lineTo(end.x, end.y);
+            context.stroke();
+
+            context.beginPath();
+            context.arc(anchor.x, anchor.y, DOT_RADIUS * scale, 0, 2 * Math.PI);
+            context.fill();
+        });
+    }
+
+
+    return { create, touchingSpot, paint };
 
 })();

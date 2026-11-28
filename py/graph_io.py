@@ -64,6 +64,12 @@ def export_network(graph_data):
     for edge in graph_data["edges"]:
         source, target = keys[edge["source"]], keys[edge["target"]]
         attributes = edge_attributes(edge)
+
+        # A moved label's spot is measured from the edge's source; files may list an undirected edge's
+        # ends either way round, so the source is saved too (see label_position).
+        if "label_along" in attributes:
+            attributes["label_from"] = source
+
         graph.add_edge(source, target, **attributes)
 
         if directed and not edge.get("directed"):
@@ -100,10 +106,15 @@ def to_gml(graph):
     return "\n".join(nx.generate_gml(gml_graph))
 
 
-# Flow and capacity columns are only added when some edge has them.
+# Optional columns: flow and capacity, and where moved edge labels sit (see edge_attributes), are
+# only added when some edge has them. Readers find columns by name, so they can ignore the extras.
+NUMBER_EDGE_COLUMNS = ("flow", "capacity", "label_along", "label_across", "label_t")
+OPTIONAL_EDGE_COLUMNS = NUMBER_EDGE_COLUMNS + ("label_from",)
+
+
 def to_edges_csv(graph):
     edges = list(graph.edges(data=True))
-    extra = [key for key in ("flow", "capacity") if any(key in data for _, _, data in edges)]
+    extra = [key for key in OPTIONAL_EDGE_COLUMNS if any(key in data for _, _, data in edges)]
 
     rows = [
         [source, target, data.get("name", ""), data.get("weight", 1)] + [data.get(key, "") for key in extra]
@@ -193,9 +204,9 @@ def read_edge_rows(rows):
     name = find_column(header, ("name", "label"), None) if has_header else None
     numbers = {
         "weight": find_column(header, ("weight", "value"), None) if has_header else (2 if len(header) > 2 else None),
-        "flow": find_column(header, ("flow",), None) if has_header else None,
-        "capacity": find_column(header, ("capacity",), None) if has_header else None,
+        **{key: find_column(header, (key,), None) if has_header else None for key in NUMBER_EDGE_COLUMNS},
     }
+    label_from = find_column(header, ("label_from",), None) if has_header else None
 
     graph = nx.Graph()
 
@@ -204,6 +215,9 @@ def read_edge_rows(rows):
 
         if name is not None and row[name].strip():
             attributes["name"] = row[name].strip()
+
+        if label_from is not None and label_from < len(row) and row[label_from].strip():
+            attributes["label_from"] = row[label_from].strip()
 
         for attribute, column in numbers.items():
             if column is not None and column < len(row) and row[column].strip():
@@ -309,10 +323,23 @@ def edge_entry(index, source, target, data, directed):
         "directed": directed,
         "flow": number_or_none(data.get("flow")),
         "capacity": number_or_none(data.get("capacity")),
-        "labelAlong": number_or_none(data.get("label_along")),
-        "labelAcross": number_or_none(data.get("label_across")),
-        "labelT": number_or_none(data.get("label_t")),
+        **label_position(source, data),
     }
+
+
+def label_position(source, data):
+    """Where a moved label sits, measured from this edge's source: flipped when the file measured it
+    from the other end."""
+    along = number_or_none(data.get("label_along"))
+    across = number_or_none(data.get("label_across"))
+    anchor = number_or_none(data.get("label_t"))
+    start = data.get("label_from")
+
+    if along is not None and start is not None and str(start) != str(source):
+        along, across = 1 - along, -(across or 0)
+        anchor = None if anchor is None else 1 - anchor
+
+    return {"labelAlong": along, "labelAcross": across, "labelT": anchor}
 
 
 # A blank value already counts as 1, so values of 1 are left blank to keep edge labels clean.
