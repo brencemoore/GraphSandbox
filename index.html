@@ -497,12 +497,19 @@
 
             <div class="tab-content flex-grow-1 overflow-auto p-3 p-md-4 border-top">
 
+                <!-- Shown when every tab is hidden in Settings -->
+                <div
+                    class="alert alert-secondary small mb-0 d-none"
+                    id="noAnalysisTabs">
+                    All analysis tabs are hidden. Turn them back on in Settings.
+                </div>
+
+
                 <!-- Metrics -->
                 <div
                     class="tab-pane fade show active"
                     id="metricsTab"
                     role="tabpanel"
-                    data-auto-update="autoUpdateMetrics"
                     data-analysis="graph_properties">
                     <div data-result></div>
                 </div>
@@ -513,7 +520,6 @@
                     class="tab-pane fade"
                     id="routesTab"
                     role="tabpanel"
-                    data-auto-update="autoUpdateRoutes"
                     data-analysis="graph_routes">
                     <div data-result></div>
                 </div>
@@ -523,8 +529,7 @@
                 <div
                     class="tab-pane fade"
                     id="centralityTab"
-                    role="tabpanel"
-                    data-auto-update="autoUpdateCentrality">
+                    role="tabpanel">
 
                     <select
                         class="form-select mb-4"
@@ -546,8 +551,7 @@
                 <div
                     class="tab-pane fade"
                     id="matricesTab"
-                    role="tabpanel"
-                    data-auto-update="autoUpdateMatrices">
+                    role="tabpanel">
 
                     <select
                         class="form-select mb-4"
@@ -570,8 +574,7 @@
                 <div
                     class="tab-pane fade"
                     id="spectralTab"
-                    role="tabpanel"
-                    data-auto-update="autoUpdateSpectral">
+                    role="tabpanel">
 
                     <select
                         class="form-select mb-4"
@@ -704,23 +707,37 @@
 
                 <div class="modal-body">
 
-                    <h6 class="mb-1">
-                        Analysis
+                    <h6>Analysis</h6>
+
+                    <div class="form-check form-switch mb-3">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="autoUpdateSetting"
+                            data-setting="autoUpdate">
+
+                        <label
+                            class="form-check-label"
+                            for="autoUpdateSetting">
+                            Update results automatically when the graph changes
+                        </label>
 
                         <a
-                            class="text-body-secondary fw-normal ms-1"
+                            class="text-body-secondary ms-1"
                             tabindex="0"
                             role="button"
                             data-bs-toggle="popover"
                             data-bs-trigger="focus"
-                            data-bs-content="Recalculating after every edit can slow the page down on large graphs. Tabs that are off update when you open the panel, switch tabs or press Refresh. The Flow tab only runs when you ask it to."
+                            data-bs-content="Recalculating after every edit can slow the page down on large graphs. When this is off, results update when you open the panel, switch tabs or press Refresh. The Flow tab only runs when you ask it to."
                             aria-label="About automatic updates">
                             <i class="bi bi-info-circle"></i>
                         </a>
-                    </h6>
+
+                    </div>
 
                     <p class="form-text mt-0 mb-2">
-                        Update these tabs automatically when the graph changes:
+                        Tabs shown in the analysis panel. Hidden tabs are never calculated.
                     </p>
 
                     <div class="form-check form-switch">
@@ -728,12 +745,12 @@
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateMetricsSetting"
-                            data-setting="autoUpdateMetrics">
+                            id="showMetricsTabSetting"
+                            data-setting="showMetricsTab">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateMetricsSetting">
+                            for="showMetricsTabSetting">
                             Metrics
                         </label>
 
@@ -744,12 +761,12 @@
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateRoutesSetting"
-                            data-setting="autoUpdateRoutes">
+                            id="showRoutesTabSetting"
+                            data-setting="showRoutesTab">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateRoutesSetting">
+                            for="showRoutesTabSetting">
                             Routes
                         </label>
 
@@ -760,12 +777,12 @@
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateCentralitySetting"
-                            data-setting="autoUpdateCentrality">
+                            id="showCentralityTabSetting"
+                            data-setting="showCentralityTab">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateCentralitySetting">
+                            for="showCentralityTabSetting">
                             Centrality
                         </label>
 
@@ -776,13 +793,29 @@
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateMatricesSetting"
-                            data-setting="autoUpdateMatrices">
+                            id="showMatricesTabSetting"
+                            data-setting="showMatricesTab">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateMatricesSetting">
+                            for="showMatricesTabSetting">
                             Matrices
+                        </label>
+
+                    </div>
+
+                    <div class="form-check form-switch">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="showSpectralTabSetting"
+                            data-setting="showSpectralTab">
+
+                        <label
+                            class="form-check-label"
+                            for="showSpectralTabSetting">
+                            Spectral
                         </label>
 
                     </div>
@@ -792,13 +825,13 @@
                         <input
                             class="form-check-input"
                             type="checkbox"
-                            id="autoUpdateSpectralSetting"
-                            data-setting="autoUpdateSpectral">
+                            id="showFlowTabSetting"
+                            data-setting="showFlowTab">
 
                         <label
                             class="form-check-label"
-                            for="autoUpdateSpectralSetting">
-                            Spectral
+                            for="showFlowTabSetting">
+                            Flow
                         </label>
 
                     </div>
@@ -1785,12 +1818,12 @@
                         <li class="mb-2">
                             <i class="bi bi-gear text-body-secondary me-2"></i>
                             <strong>Settings:</strong>
-                            which analysis tabs update automatically, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas.
+                            automatic analysis updates, which analysis tabs are shown, default names, directed edges by default, labels, grid and grid snapping, dark mode, and Fiedler vector coloring with an optional list of its values on the canvas.
                         </li>
                         <li>
                             <i class="bi bi-bar-chart-line text-accent me-2"></i>
                             <strong>Analyze:</strong>
-                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates for a tab in Settings. These tabs ignore edge directions.
+                            metrics, Euler and Hamilton routes (with an example or the reason there is none), centrality, matrices and eigenvalues of the graph. Press Refresh after editing, or turn on automatic updates in Settings, where you can also hide tabs you don't use. These tabs ignore edge directions.
                             The Flow tab finds the maximum flow from a source to a sink and walks through it on the canvas: each step labels vertices (their labels appear above them) and increases the flow along an augmenting path, with colors for the vertices and edges in use. On phones the panel closes so you can see the steps.
                         </li>
                     </ul>

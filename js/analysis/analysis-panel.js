@@ -1,7 +1,7 @@
 // Analysis Panel
-// Runs the active tab's analysis in Python and keeps it current as the graph changes.
-// Each tab updates automatically only when its setting is on (data-auto-update names it);
-// otherwise it updates when opened or with Refresh. It follows one workspace's graph at a time (see setGraph).
+// Runs the active tab's analysis in Python and, with automatic updates on, keeps it current as the graph
+// changes; otherwise it updates when opened or with Refresh. It follows one workspace's graph at a time
+// (see setGraph). Tabs can be hidden in Settings, and hidden tabs never run.
 // Tabs with their own controls (Flow) register a handler instead of an analysis (see setPaneHandler).
 
 const AnalysisPanel = (() => {
@@ -11,11 +11,12 @@ const AnalysisPanel = (() => {
     let cy = null;
     let panel = null;
     let refreshButton = null;
+    let emptyMessage = null;
     let onLayoutChange = () => {};
+    let autoUpdate = false;
     let updateTimer = null;
     let latestRun = 0;
 
-    const autoUpdates = new Set();
     const paneHandlers = new Map();
 
 
@@ -36,16 +37,49 @@ const AnalysisPanel = (() => {
     }
 
 
-    function updatesAutomatically(pane) {
-        return autoUpdates.has(pane.dataset.autoUpdate);
+    // Refresh is for tabs that run an analysis but do not update by themselves.
+    function updateRefreshButton() {
+        const hidden = !hasVisibleTabs() || paneHandlers.has(activePane().id) || autoUpdate;
+        refreshButton.classList.toggle("d-none", hidden);
     }
 
 
-    // Refresh is for tabs that run an analysis but do not update by themselves.
-    function updateRefreshButton() {
-        const pane = activePane();
-        const hidden = paneHandlers.has(pane.id) || updatesAutomatically(pane);
-        refreshButton.classList.toggle("d-none", hidden);
+    // Tabs
+
+    function tabButtons() {
+        return Array.from(panel.querySelectorAll("[data-bs-toggle='tab']"));
+    }
+
+
+    function isTabVisible(button) {
+        return !button.parentElement.classList.contains("d-none");
+    }
+
+
+    function hasVisibleTabs() {
+        return tabButtons().some(isTabVisible);
+    }
+
+
+    // Moves off a hidden tab to the first visible one; with every tab hidden, a message says so instead.
+    function showVisibleTab() {
+        const visible = tabButtons().filter(isTabVisible);
+        const active = tabButtons().find(button => button.classList.contains("active"));
+
+        emptyMessage.classList.toggle("d-none", visible.length > 0);
+        panel.querySelectorAll(".tab-pane").forEach(pane => pane.classList.toggle("d-none", visible.length === 0));
+        updateRefreshButton();
+
+        if (visible.length > 0 && !isTabVisible(active)) {
+            bootstrap.Tab.getOrCreateInstance(visible[0]).show();
+        }
+    }
+
+
+    // paneId is a tab pane's id, e.g. "flowTab".
+    function setTabVisible(paneId, visible) {
+        panel.querySelector(`[data-bs-target="#${paneId}"]`).parentElement.classList.toggle("d-none", !visible);
+        showVisibleTab();
     }
 
 
@@ -54,6 +88,10 @@ const AnalysisPanel = (() => {
     async function runActiveTab() {
         const pane = activePane();
         updateRefreshButton();
+
+        if (!isOpen() || !hasVisibleTabs()) {
+            return;
+        }
 
         if (paneHandlers.has(pane.id)) {
             paneHandlers.get(pane.id)();
@@ -81,7 +119,7 @@ const AnalysisPanel = (() => {
 
     // Waits briefly so a burst of edits (or typing a name) runs once.
     function scheduleUpdate() {
-        if (!isOpen() || !updatesAutomatically(activePane())) {
+        if (!autoUpdate || !isOpen()) {
             return;
         }
 
@@ -90,9 +128,8 @@ const AnalysisPanel = (() => {
     }
 
 
-    // key is a tab's data-auto-update setting name, e.g. "autoUpdateMetrics".
-    function setAutoUpdate(key, enabled) {
-        enabled ? autoUpdates.add(key) : autoUpdates.delete(key);
+    function setAutoUpdate(enabled) {
+        autoUpdate = enabled;
         updateRefreshButton();
         scheduleUpdate();
     }
@@ -150,10 +187,11 @@ const AnalysisPanel = (() => {
     function init(graph, layoutChangeListener) {
         panel = document.getElementById("analysisPanel");
         refreshButton = document.getElementById("refreshAnalysis");
+        emptyMessage = document.getElementById("noAnalysisTabs");
         onLayoutChange = layoutChangeListener;
 
         panel.querySelectorAll("select[data-analysis-select]").forEach(select => select.addEventListener("change", runActiveTab));
-        panel.querySelectorAll("[data-bs-toggle='tab']").forEach(tab => tab.addEventListener("shown.bs.tab", runActiveTab));
+        tabButtons().forEach(tab => tab.addEventListener("shown.bs.tab", runActiveTab));
 
         refreshButton.addEventListener("click", runActiveTab);
         document.getElementById("closeAnalysis").addEventListener("click", close);
@@ -162,6 +200,6 @@ const AnalysisPanel = (() => {
     }
 
 
-    return { init, open, toggle, close, isOpen, setGraph, setAutoUpdate, setPaneHandler };
+    return { init, open, toggle, close, setGraph, setAutoUpdate, setTabVisible, setPaneHandler };
 
 })();

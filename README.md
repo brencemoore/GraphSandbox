@@ -68,7 +68,7 @@ Select a single node or edge and a small panel appears in the top-left of the ca
 
 ### Analysis
 
-Click **Analyze** to open the analysis panel. Results are calculated when the panel opens and whenever you pick a different output; after editing, press **Refresh**. Each tab can be set to recalculate after every edit in Settings.
+Click **Analyze** to open the analysis panel. Results are calculated when the panel opens and whenever you pick a different output; after editing, press **Refresh**. Turn on automatic updates in Settings to recalculate after every edit. Tabs you don't use can be hidden in Settings; hidden tabs are never calculated.
 
 | Tab | Contents |
 |---|---|
@@ -149,7 +149,7 @@ The **?** button in the header (on phones: the File menu → **Help & about**) g
 Settings are saved in your browser and come back when you reopen the page.
 
 - **Applying changes:** changes apply when you press **Save**; **Cancel** discards them.
-- **Analysis:** choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral) update automatically after every edit; all are off by default, since recalculating can slow the page down on large graphs. The Flow tab only runs when you ask.
+- **Analysis:** turn automatic updates on or off (off by default), since recalculating after every edit can slow the page down on large graphs. The Flow tab only runs when you ask. Choose which tabs (Metrics, Routes, Centrality, Matrices, Spectral, Flow) appear in the analysis panel; hidden tabs are never calculated, and hiding Flow ends its walkthrough.
 - **Names:** default names for new nodes and edges: numbers (`1, 2`), letters (`a, b`), capitals (`A, B`), or a prefix of your choice (`v1, v2`, `e1, e2`). Edges can also have no name. Changing a style offers to rename the existing nodes or edges.
 - **Edges:** make new edges directed, from the first node to the second (off by default).
 - **Appearance:** labels, the node and edge counts over the canvas, the dot grid, and dark mode.

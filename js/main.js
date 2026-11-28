@@ -232,14 +232,26 @@ function updateGridSnapping() {
 }
 
 
+// Hiding the Flow tab also ends any flow walkthrough on the canvas.
+function setFlowTabVisible(visible) {
+    AnalysisPanel.setTabVisible("flowTab", visible);
+
+    if (!visible) {
+        Workspaces.all().forEach(workspace => workspace.flow.hide());
+    }
+}
+
+
 // Naming settings need no handler here: tools read them when naming, and the
 // settings dialog renames existing nodes and edges when they change.
 const SETTING_HANDLERS = {
-    autoUpdateMetrics: value => AnalysisPanel.setAutoUpdate("autoUpdateMetrics", value),
-    autoUpdateRoutes: value => AnalysisPanel.setAutoUpdate("autoUpdateRoutes", value),
-    autoUpdateCentrality: value => AnalysisPanel.setAutoUpdate("autoUpdateCentrality", value),
-    autoUpdateMatrices: value => AnalysisPanel.setAutoUpdate("autoUpdateMatrices", value),
-    autoUpdateSpectral: value => AnalysisPanel.setAutoUpdate("autoUpdateSpectral", value),
+    autoUpdate: value => AnalysisPanel.setAutoUpdate(value),
+    showMetricsTab: value => AnalysisPanel.setTabVisible("metricsTab", value),
+    showRoutesTab: value => AnalysisPanel.setTabVisible("routesTab", value),
+    showCentralityTab: value => AnalysisPanel.setTabVisible("centralityTab", value),
+    showMatricesTab: value => AnalysisPanel.setTabVisible("matricesTab", value),
+    showSpectralTab: value => AnalysisPanel.setTabVisible("spectralTab", value),
+    showFlowTab: setFlowTabVisible,
     showLabels: value => forEachCanvas(canvas => canvas.setLabelsVisible(value)),
     showCounts: updateWorkspaceHeaders,
     showGrid: value => {
