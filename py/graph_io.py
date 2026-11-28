@@ -45,13 +45,10 @@ def edge_attributes(edge):
         if edge.get(key) is not None:
             attributes[attribute] = edge[key]
 
-    # Where the label was dragged to, relative to the edge's middle; left out when it sits on the edge.
-    for key, attribute in (("labelDx", "label_dx"), ("labelDy", "label_dy")):
-        if edge.get(key):
+    # Where the label was dragged to, relative to the edge (js/graph/label-drag.js); left out when it wasn't moved.
+    for key, attribute in (("labelAlong", "label_along"), ("labelAcross", "label_across"), ("labelT", "label_t")):
+        if edge.get(key) is not None:
             attributes[attribute] = edge[key]
-
-    if edge.get("labelT") is not None:
-        attributes["label_t"] = edge["labelT"]
 
     return attributes
 
@@ -312,8 +309,8 @@ def edge_entry(index, source, target, data, directed):
         "directed": directed,
         "flow": number_or_none(data.get("flow")),
         "capacity": number_or_none(data.get("capacity")),
-        "labelDx": number_or_none(data.get("label_dx")) or 0,
-        "labelDy": number_or_none(data.get("label_dy")) or 0,
+        "labelAlong": number_or_none(data.get("label_along")),
+        "labelAcross": number_or_none(data.get("label_across")),
         "labelT": number_or_none(data.get("label_t")),
     }
 

@@ -89,10 +89,9 @@ const LabelLeaders = (() => {
 
     // The label box and the anchor on the edge, or null when the label sits on its edge.
     function leaderFor(edge) {
-        const offset = LabelDrag.offsetOf(edge);
         const box = labelBox(edge);
 
-        if ((offset.x === 0 && offset.y === 0) || !box || box.w === 0 || touchingSpot(edge) !== null) {
+        if (!LabelDrag.isMoved(edge) || !box || box.w === 0 || touchingSpot(edge) !== null) {
             return null;
         }
 

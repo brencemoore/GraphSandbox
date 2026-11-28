@@ -1,23 +1,73 @@
 // Label Drag
 // With the select tool, an edge label can be dragged away from its edge (for example to keep it clear
-// of other edges); double-clicking it puts it back. The offset from the edge's middle is kept in the
-// edge's labelDx / labelDy data, so undo, saving and opening keep it. labelT is the last spot along the
-// edge (0 = source, 1 = target) where the label touched it; the leader line (js/graph/label-leaders.js)
-// points there. While dragging, both live in the edge's scratch so the graph only changes once, on release.
+// of other edges); double-clicking it puts it back. Its spot is kept relative to the edge, so it turns
+// and stretches with the edge when nodes move: labelAlong is how far along the edge it is (0 = source,
+// 1 = target) and labelAcross how far it is to one side, in graph units. labelT is the last spot along
+// the edge where the label touched it; the leader line (js/graph/label-leaders.js) points there.
+// All three are edge data, so undo, saving and opening keep them; while dragging they live in the
+// edge's scratch so the graph only changes once, on release.
 
 const LabelDrag = (() => {
 
     const CLICK_DISTANCE = 4;
     const HIT_PADDING = 2;
+    const MIDDLE = 0.5;
 
     const LABEL_BOX = { includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false };
 
 
-    const MIDDLE = 0.5;
+    // Edge Frame
+    // Measured between the node centers: the edge's start, its length, and unit vectors along and across it.
+
+    function frameOf(edge) {
+        const start = edge.source().position();
+        const end = edge.target().position();
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        const along = length === 0 ? { x: 1, y: 0 } : { x: (end.x - start.x) / length, y: (end.y - start.y) / length };
+
+        return { start, length, along, across: { x: -along.y, y: along.x } };
+    }
 
 
+    // Where the label sits relative to its edge, or null when it is on the edge's middle.
+    function spotOf(edge) {
+        const along = edge.scratch("labelDrag")?.along ?? edge.data("labelAlong");
+        return along == null ? null : { along, across: edge.scratch("labelDrag")?.across ?? edge.data("labelAcross") ?? 0 };
+    }
+
+
+    function isMoved(edge) {
+        return spotOf(edge) !== null;
+    }
+
+
+    // The label's distance from the edge's middle, in graph units (what Cytoscape's text margins take).
     function offsetOf(edge) {
-        return edge.scratch("labelDrag") ?? { x: Number(edge.data("labelDx")) || 0, y: Number(edge.data("labelDy")) || 0 };
+        const spot = spotOf(edge);
+
+        if (!spot) {
+            return { x: 0, y: 0 };
+        }
+
+        const { length, along, across } = frameOf(edge);
+        const distance = (spot.along - MIDDLE) * length;
+
+        return {
+            x: along.x * distance + across.x * spot.across,
+            y: along.y * distance + across.y * spot.across,
+        };
+    }
+
+
+    // The spot relative to the edge for a label that is offset from the edge's middle.
+    function spotFor(edge, offset) {
+        const { length, along, across } = frameOf(edge);
+        const distance = offset.x * along.x + offset.y * along.y;
+
+        return {
+            along: length === 0 ? MIDDLE : MIDDLE + distance / length,
+            across: offset.x * across.x + offset.y * across.y,
+        };
     }
 
 
@@ -26,10 +76,10 @@ const LabelDrag = (() => {
     }
 
 
-    // Writes the offset and anchor to the edge's data, telling graph-change listeners it is only a label move.
-    function setLabel(cy, edge, offset, anchor) {
+    // Writes the label's spot to the edge's data, telling graph-change listeners it is only a label move.
+    function setLabel(cy, edge, spot, anchor) {
         cy.scratch("labelMove", true);
-        edge.data({ labelDx: offset.x, labelDy: offset.y, labelT: anchor });
+        edge.data({ labelAlong: spot?.along ?? null, labelAcross: spot?.across ?? null, labelT: anchor });
         cy.scratch("labelMove", false);
     }
 
@@ -108,7 +158,8 @@ const LabelDrag = (() => {
             drag.moved = true;
 
             const zoom = cy.zoom();
-            drag.edge.scratch("labelDrag", { x: drag.startOffset.x + dx / zoom, y: drag.startOffset.y + dy / zoom });
+            const offset = { x: drag.startOffset.x + dx / zoom, y: drag.startOffset.y + dy / zoom };
+            drag.edge.scratch("labelDrag", spotFor(drag.edge, offset));
             drag.edge.updateStyle();
 
             const spot = LabelLeaders.touchingSpot(drag.edge);
@@ -125,7 +176,7 @@ const LabelDrag = (() => {
             window.removeEventListener("pointercancel", onPointerUp);
 
             const { edge, moved, before } = drag;
-            const offset = edge.scratch("labelDrag");
+            const spot = edge.scratch("labelDrag");
             const anchor = edge.scratch("labelAnchor");
             drag = null;
             edge.removeScratch("labelDrag");
@@ -136,7 +187,7 @@ const LabelDrag = (() => {
             }
 
             history.record(before);
-            setLabel(cy, edge, { x: Math.round(offset.x), y: Math.round(offset.y) }, Math.round(anchor * 1000) / 1000);
+            setLabel(cy, edge, { along: round(spot.along, 4), across: round(spot.across, 1) }, round(anchor, 3));
         }
 
 
@@ -155,13 +206,19 @@ const LabelDrag = (() => {
             }
 
             const edge = labelAt(pointerPosition(event));
-            const offset = edge && offsetOf(edge);
 
-            if (offset && (offset.x !== 0 || offset.y !== 0)) {
+            if (edge && isMoved(edge)) {
                 event.stopPropagation();
                 history.record();
-                setLabel(cy, edge, { x: 0, y: 0 }, null);
+                setLabel(cy, edge, null, null);
             }
+        }
+
+
+        // Cytoscape only works out style values again when an element's own data changes, so moved
+        // labels are recomputed when their edge's nodes move.
+        function onNodeMove(event) {
+            event.target.connectedEdges().filter(isMoved).forEach(edge => edge.updateStyle());
         }
 
 
@@ -170,6 +227,13 @@ const LabelDrag = (() => {
         area.addEventListener("mousedown", blockWhileDragging, true);
         area.addEventListener("touchstart", blockWhileDragging, { capture: true, passive: true });
         area.addEventListener("dblclick", onDoubleClick, true);
+        cy.on("position", "node", onNodeMove);
+    }
+
+
+    function round(value, decimals) {
+        const scale = 10 ** decimals;
+        return Math.round(value * scale) / scale;
     }
 
 
@@ -185,6 +249,6 @@ const LabelDrag = (() => {
     }
 
 
-    return { create, styleOffset, isLabelMove, offsetOf, anchorOf, LABEL_BOX };
+    return { create, styleOffset, isLabelMove, isMoved, anchorOf, LABEL_BOX };
 
 })();

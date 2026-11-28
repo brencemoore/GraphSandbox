@@ -37,7 +37,7 @@ Before deploying, run `npm run stamp`. It gives the app's scripts and stylesheet
 
 | Tool | What it does |
 |---|---|
-| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected, including both ends of every selected edge. Drag an edge label to move just the label (for example out of the way of other edges); when it no longer touches its edge, a dashed line joins it to a dot on its edge, at the last spot the label touched it. Double-click a moved label to put it back. Label positions are kept by undo and in saved files. |
+| **Select** | Click a node or edge to select it. Drag on empty canvas to highlight an area; every node and edge it touches is selected; hold Shift to add to the selection. Drag a selected node or edge to move everything selected, including both ends of every selected edge. Drag an edge label to move just the label (for example out of the way of other edges); when it no longer touches its edge, a dashed line joins it to a dot on its edge, at the last spot the label touched it. A moved label keeps its place relative to the edge: when the edge's nodes move, it turns and stretches along with the edge. Double-click a moved label to put it back. Label positions are kept by undo and in saved files. |
 | **Add node** | Click empty canvas to add a node. Drag empty canvas to pan. |
 | **Connect nodes** | Drag from one node to another, or click one and then the other, to add an edge. Nodes don't move with this tool. Drag empty canvas to pan. |
 | **Pan canvas** | Drag anywhere to move the view. |
