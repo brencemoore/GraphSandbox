@@ -17,6 +17,7 @@
   "scripts": {
     "start": "python scripts/serve.py",
     "stamp": "node scripts/stamp-version.js",
+    "pages": "node scripts/build-pages.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "copy-dependencies": "node scripts/copy-dependencies.js",
     "update-dependencies": "npm update && npm run copy-dependencies",

@@ -10,7 +10,7 @@
 
     <meta
         name="description"
-        content="Draw graphs in your browser and analyze them instantly: adjacency and Laplacian matrices, eigenvalues, centrality, connectivity and isomorphism. Free.">
+        content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism, with step-by-step walkthroughs. Free.">
 
     <link
         rel="canonical"
@@ -23,11 +23,11 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="GraphSandbox">
     <meta property="og:title" content="GraphSandbox – Draw and Analyze Graphs Online">
-    <meta property="og:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, connectivity and isomorphism.">
+    <meta property="og:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism.">
     <meta property="og:url" content="https://brencemoore.github.io/GraphSandbox/">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="GraphSandbox – Draw and Analyze Graphs Online">
-    <meta name="twitter:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, connectivity and isomorphism.">
+    <meta name="twitter:description" content="Draw graphs in your browser and analyze them instantly: matrices, eigenvalues, centrality, maximum flow, Euler and Hamilton routes and isomorphism.">
 
     <script type="application/ld+json">
         {
@@ -35,7 +35,7 @@
             "@type": "WebApplication",
             "name": "GraphSandbox",
             "url": "https://brencemoore.github.io/GraphSandbox/",
-            "description": "A free browser app for drawing simple graphs and analyzing them: adjacency, Laplacian and incidence matrices, eigenvalues and eigenvectors, centrality, connectivity and isomorphism.",
+            "description": "A free browser app for drawing directed and undirected graphs and analyzing them: matrices, eigenvalues and eigenvectors, centrality, connectivity, maximum flow, Euler and Hamilton routes and isomorphism, with step-by-step walkthroughs.",
             "applicationCategory": "EducationalApplication",
             "operatingSystem": "Any (web browser)",
             "browserRequirements": "Requires JavaScript and WebAssembly",
@@ -55,6 +55,10 @@
                 "Eigenvalues and eigenvectors",
                 "Degree, betweenness, closeness, eigenvector and PageRank centrality",
                 "Edge and node connectivity",
+                "Directed, undirected and mixed graphs",
+                "Maximum flow and minimum cut, step by step",
+                "Euler paths and circuits with Fleury's algorithm",
+                "Hamilton paths and cycles with a backtracking walkthrough",
                 "Isomorphism check between two graphs",
                 "Save as PNG, JPG, JSON, GraphML, GML or CSV"
             ]
@@ -2053,6 +2057,20 @@
                         </li>
                     </ul>
 
+                    <!-- Guides -->
+                    <h6>Guides</h6>
+
+                    <p class="small mb-2">
+                        Short guides to some of the tools, each with an example that opens here:
+                    </p>
+
+                    <ul class="small mb-4">
+                        <li class="mb-1"><a href="max-flow/">Maximum flow, step by step</a></li>
+                        <li class="mb-1"><a href="euler-path/">Euler paths and circuits</a></li>
+                        <li class="mb-1"><a href="hamilton-cycle/">Hamilton paths and cycles</a></li>
+                        <li><a href="graph-isomorphism/">Graph isomorphism</a></li>
+                    </ul>
+
                     <!-- Keyboard Shortcuts -->
                     <h6>Keyboard shortcuts</h6>
 
@@ -2210,6 +2228,8 @@
     <script defer src="js/open-graph.js?v=202611281733"></script>
     <script defer src="js/workspaces.js?v=202611281733"></script>
     <script defer src="js/isomorphism-dialog.js?v=202611281733"></script>
+    <script defer src="js/examples.js?v=202611281733"></script>
+    <script defer src="js/start-link.js?v=202611281733"></script>
     <script defer src="js/main.js?v=202611281733"></script>
 
 </body>

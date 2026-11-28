@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Search and Sharing -->
+    <title>Graph Isomorphism Checker – GraphSandbox</title>
+
+    <meta
+        name="description"
+        content="Draw two graphs and check whether they are isomorphic. Get the node mapping, or the invariant that proves they differ. Works with directed graphs. Free, in your browser.">
+
+    <link
+        rel="canonical"
+        href="https://brencemoore.github.io/GraphSandbox/graph-isomorphism/">
+
+    <meta
+        name="theme-color"
+        content="#12806a">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GraphSandbox">
+    <meta property="og:title" content="Graph Isomorphism Checker – GraphSandbox">
+    <meta property="og:description" content="Draw two graphs and check whether they are isomorphic. Get the node mapping, or the invariant that proves they differ. Works with directed graphs. Free, in your browser.">
+    <meta property="og:url" content="https://brencemoore.github.io/GraphSandbox/graph-isomorphism/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Graph Isomorphism Checker – GraphSandbox">
+    <meta name="twitter:description" content="Draw two graphs and check whether they are isomorphic. Get the node mapping, or the invariant that proves they differ. Works with directed graphs. Free, in your browser.">
+
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Graph Isomorphism Checker",
+            "url": "https://brencemoore.github.io/GraphSandbox/graph-isomorphism/",
+            "description": "Draw two graphs and check whether they are isomorphic. Get the node mapping, or the invariant that proves they differ. Works with directed graphs. Free, in your browser.",
+            "isPartOf": {
+                "@type": "WebApplication",
+                "name": "GraphSandbox",
+                "url": "https://brencemoore.github.io/GraphSandbox/",
+                "applicationCategory": "EducationalApplication",
+                "operatingSystem": "Any (web browser)",
+                "isAccessibleForFree": true
+            },
+            "author": {
+                "@type": "Person",
+                "name": "Brence Moore"
+            }
+        }
+    </script>
+
+    <link
+        rel="icon"
+        href="../favicon.svg"
+        type="image/svg+xml">
+
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css?v=202611281733">
+
+    <!-- Theme: follows the app's dark mode setting (js/settings.js) -->
+    <script src="../js/page-theme.js?v=202611281733"></script>
+</head>
+
+<body class="bg-body">
+
+    <!-- Header -->
+    <header class="border-bottom">
+        <nav class="container d-flex align-items-center gap-2 py-3">
+            <a
+                class="d-flex align-items-center gap-2 fs-5 fw-semibold text-body text-decoration-none"
+                href="../">
+                <i
+                    class="bi bi-share-fill text-accent"
+                    aria-hidden="true"></i>
+                <span>Graph<span class="text-accent">Sandbox</span></span>
+            </a>
+        </nav>
+    </header>
+
+
+    <!-- Content -->
+    <main class="container py-5">
+        <div class="row"><div class="col-lg-8 mx-auto">
+
+            <h1 class="fw-semibold mb-3">Graph isomorphism checker</h1>
+
+            <p class="lead text-body-secondary mb-4">Draw two graphs side by side and find out whether they are the same graph drawn differently.</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-5">
+                <a
+                    class="btn btn-accent btn-lg"
+                    href="../?example=isomorphism&compare">
+                    <i class="bi bi-play-fill me-1"></i>
+                    Open the pentagon and star example
+                </a>
+                <a
+                    class="btn btn-outline-secondary btn-lg"
+                    href="../?compare">
+                    Start with an empty graph
+                </a>
+            </div>
+
+            <section class="mb-5">
+                <h2 class="h4">How to use it</h2>
+
+                <ol>
+                    <li class="mb-2">Open the example (a pentagon and a five-pointed star), or draw a graph in each of the two workspaces.</li>
+                    <li class="mb-2">Press <strong>Isomorphism</strong> in the header to compare them.</li>
+                    <li class="mb-2">If they are isomorphic, you get the node mapping; if not, the property that tells them apart.</li>
+                </ol>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">What isomorphic means</h2>
+
+                <p>Two graphs are <em>isomorphic</em> when their nodes can be matched up so that every edge of one becomes an edge of the other. Names, positions and edge values don't matter, only how the nodes are connected. With directed edges, edges must also point the same way.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">How the check works</h2>
+
+                <p>First, GraphSandbox compares <em>invariants</em>, properties every pair of isomorphic graphs shares: the numbers of nodes and edges, degree sequences, connected components, triangles, bipartiteness, girth and adjacency eigenvalues. Any difference proves the graphs are not isomorphic.</p>
+
+                <p>If every invariant agrees, it searches for a matching of nodes (NetworkX's VF2++ algorithm) and shows it, or reports that none exists.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">More tools in GraphSandbox</h2>
+
+                <ul class="list-unstyled">
+                    <li class="mb-2"><a href="../max-flow/">Maximum flow calculator, step by step</a></li>
+                    <li class="mb-2"><a href="../euler-path/">Euler path and circuit finder</a></li>
+                    <li class="mb-2"><a href="../hamilton-cycle/">Hamilton path and cycle finder</a></li>
+                    <li class="mb-2"><a href="../">Draw and analyze any graph: matrices, eigenvalues, centrality and more</a></li>
+                </ul>
+            </section>
+
+        </div></div>
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="border-top">
+        <div class="container py-4 small text-body-secondary">
+            GraphSandbox is a free graph theory sandbox that runs in your browser. Nothing you draw leaves your computer.
+        </div>
+    </footer>
+
+</body>
+
+</html>

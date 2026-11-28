@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Search and Sharing -->
+    <title>Euler Path and Circuit Finder – GraphSandbox</title>
+
+    <meta
+        name="description"
+        content="Check whether a graph has an Euler path (trail) or Euler circuit, find one, and step through Fleury's algorithm. Works with directed and mixed graphs. Free, in your browser.">
+
+    <link
+        rel="canonical"
+        href="https://brencemoore.github.io/GraphSandbox/euler-path/">
+
+    <meta
+        name="theme-color"
+        content="#12806a">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GraphSandbox">
+    <meta property="og:title" content="Euler Path and Circuit Finder – GraphSandbox">
+    <meta property="og:description" content="Check whether a graph has an Euler path (trail) or Euler circuit, find one, and step through Fleury's algorithm. Works with directed and mixed graphs. Free, in your browser.">
+    <meta property="og:url" content="https://brencemoore.github.io/GraphSandbox/euler-path/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Euler Path and Circuit Finder – GraphSandbox">
+    <meta name="twitter:description" content="Check whether a graph has an Euler path (trail) or Euler circuit, find one, and step through Fleury's algorithm. Works with directed and mixed graphs. Free, in your browser.">
+
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Euler Path and Circuit Finder",
+            "url": "https://brencemoore.github.io/GraphSandbox/euler-path/",
+            "description": "Check whether a graph has an Euler path (trail) or Euler circuit, find one, and step through Fleury's algorithm. Works with directed and mixed graphs. Free, in your browser.",
+            "isPartOf": {
+                "@type": "WebApplication",
+                "name": "GraphSandbox",
+                "url": "https://brencemoore.github.io/GraphSandbox/",
+                "applicationCategory": "EducationalApplication",
+                "operatingSystem": "Any (web browser)",
+                "isAccessibleForFree": true
+            },
+            "author": {
+                "@type": "Person",
+                "name": "Brence Moore"
+            }
+        }
+    </script>
+
+    <link
+        rel="icon"
+        href="../favicon.svg"
+        type="image/svg+xml">
+
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css?v=202611281733">
+
+    <!-- Theme: follows the app's dark mode setting (js/settings.js) -->
+    <script src="../js/page-theme.js?v=202611281733"></script>
+</head>
+
+<body class="bg-body">
+
+    <!-- Header -->
+    <header class="border-bottom">
+        <nav class="container d-flex align-items-center gap-2 py-3">
+            <a
+                class="d-flex align-items-center gap-2 fs-5 fw-semibold text-body text-decoration-none"
+                href="../">
+                <i
+                    class="bi bi-share-fill text-accent"
+                    aria-hidden="true"></i>
+                <span>Graph<span class="text-accent">Sandbox</span></span>
+            </a>
+        </nav>
+    </header>
+
+
+    <!-- Content -->
+    <main class="container py-5">
+        <div class="row"><div class="col-lg-8 mx-auto">
+
+            <h1 class="fw-semibold mb-3">Euler path and circuit finder</h1>
+
+            <p class="lead text-body-secondary mb-4">Find a route that uses every edge exactly once, or see exactly why there isn't one.</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-5">
+                <a
+                    class="btn btn-accent btn-lg"
+                    href="../?example=euler&tab=routes">
+                    <i class="bi bi-play-fill me-1"></i>
+                    Open the envelope example
+                </a>
+                <a
+                    class="btn btn-outline-secondary btn-lg"
+                    href="../?tab=routes">
+                    Start with an empty graph
+                </a>
+            </div>
+
+            <section class="mb-5">
+                <h2 class="h4">How to use it</h2>
+
+                <ol>
+                    <li class="mb-2">Open the example (the classic envelope you can draw without lifting your pen), or draw your own graph.</li>
+                    <li class="mb-2">The Routes tab says whether the graph has an Euler trail and an Euler circuit, and gives one if it does.</li>
+                    <li class="mb-2">Press <strong>Show the steps</strong> to watch the route being built one edge at a time.</li>
+                </ol>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">When does an Euler path exist?</h2>
+
+                <p>A connected graph has an <em>Euler circuit</em>, a closed route through every edge once, when every node has even degree. It has an <em>Euler path</em> (also called an Euler trail) when exactly two nodes have odd degree; the path starts at one of them and ends at the other.</p>
+
+                <p>With directed edges, every node must be left as often as it is entered. In a mixed graph, GraphSandbox picks a direction for each two-way edge that balances the nodes, or names a node that can't be balanced.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">Fleury's algorithm</h2>
+
+                <p>The walkthrough follows Fleury's algorithm: from the current node, take any unused edge, but never one whose removal would cut off the edges still left, unless there is no other choice. Each step shows the edge chosen and why.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">More tools in GraphSandbox</h2>
+
+                <ul class="list-unstyled">
+                    <li class="mb-2"><a href="../max-flow/">Maximum flow calculator, step by step</a></li>
+                    <li class="mb-2"><a href="../hamilton-cycle/">Hamilton path and cycle finder</a></li>
+                    <li class="mb-2"><a href="../graph-isomorphism/">Graph isomorphism checker</a></li>
+                    <li class="mb-2"><a href="../">Draw and analyze any graph: matrices, eigenvalues, centrality and more</a></li>
+                </ul>
+            </section>
+
+        </div></div>
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="border-top">
+        <div class="container py-4 small text-body-secondary">
+            GraphSandbox is a free graph theory sandbox that runs in your browser. Nothing you draw leaves your computer.
+        </div>
+    </footer>
+
+</body>
+
+</html>

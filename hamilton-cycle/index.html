@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Search and Sharing -->
+    <title>Hamilton Path and Cycle Finder – GraphSandbox</title>
+
+    <meta
+        name="description"
+        content="Check whether a graph has a Hamilton path or Hamilton cycle, find one, and step through the backtracking search. Works with directed graphs. Free, in your browser.">
+
+    <link
+        rel="canonical"
+        href="https://brencemoore.github.io/GraphSandbox/hamilton-cycle/">
+
+    <meta
+        name="theme-color"
+        content="#12806a">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GraphSandbox">
+    <meta property="og:title" content="Hamilton Path and Cycle Finder – GraphSandbox">
+    <meta property="og:description" content="Check whether a graph has a Hamilton path or Hamilton cycle, find one, and step through the backtracking search. Works with directed graphs. Free, in your browser.">
+    <meta property="og:url" content="https://brencemoore.github.io/GraphSandbox/hamilton-cycle/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Hamilton Path and Cycle Finder – GraphSandbox">
+    <meta name="twitter:description" content="Check whether a graph has a Hamilton path or Hamilton cycle, find one, and step through the backtracking search. Works with directed graphs. Free, in your browser.">
+
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "Hamilton Path and Cycle Finder",
+            "url": "https://brencemoore.github.io/GraphSandbox/hamilton-cycle/",
+            "description": "Check whether a graph has a Hamilton path or Hamilton cycle, find one, and step through the backtracking search. Works with directed graphs. Free, in your browser.",
+            "isPartOf": {
+                "@type": "WebApplication",
+                "name": "GraphSandbox",
+                "url": "https://brencemoore.github.io/GraphSandbox/",
+                "applicationCategory": "EducationalApplication",
+                "operatingSystem": "Any (web browser)",
+                "isAccessibleForFree": true
+            },
+            "author": {
+                "@type": "Person",
+                "name": "Brence Moore"
+            }
+        }
+    </script>
+
+    <link
+        rel="icon"
+        href="../favicon.svg"
+        type="image/svg+xml">
+
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../css/style.css?v=202611281733">
+
+    <!-- Theme: follows the app's dark mode setting (js/settings.js) -->
+    <script src="../js/page-theme.js?v=202611281733"></script>
+</head>
+
+<body class="bg-body">
+
+    <!-- Header -->
+    <header class="border-bottom">
+        <nav class="container d-flex align-items-center gap-2 py-3">
+            <a
+                class="d-flex align-items-center gap-2 fs-5 fw-semibold text-body text-decoration-none"
+                href="../">
+                <i
+                    class="bi bi-share-fill text-accent"
+                    aria-hidden="true"></i>
+                <span>Graph<span class="text-accent">Sandbox</span></span>
+            </a>
+        </nav>
+    </header>
+
+
+    <!-- Content -->
+    <main class="container py-5">
+        <div class="row"><div class="col-lg-8 mx-auto">
+
+            <h1 class="fw-semibold mb-3">Hamilton path and cycle finder</h1>
+
+            <p class="lead text-body-secondary mb-4">Find a route that visits every node exactly once, and watch the search try and undo each choice.</p>
+
+            <div class="d-flex flex-wrap gap-2 mb-5">
+                <a
+                    class="btn btn-accent btn-lg"
+                    href="../?example=hamilton&tab=routes">
+                    <i class="bi bi-play-fill me-1"></i>
+                    Open the cube example
+                </a>
+                <a
+                    class="btn btn-outline-secondary btn-lg"
+                    href="../?tab=routes">
+                    Start with an empty graph
+                </a>
+            </div>
+
+            <section class="mb-5">
+                <h2 class="h4">How to use it</h2>
+
+                <ol>
+                    <li class="mb-2">Open the example (the corners of a cube), or draw your own graph.</li>
+                    <li class="mb-2">The Routes tab says whether the graph has a Hamilton path and a Hamilton cycle, and gives one if it does.</li>
+                    <li class="mb-2">Press <strong>Show the steps</strong> to watch the search move forward and backtrack.</li>
+                </ol>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">Hamilton paths and cycles</h2>
+
+                <p>A <em>Hamilton path</em> visits every node of a graph exactly once. A <em>Hamilton cycle</em> also returns to where it started. Unlike Euler routes, there is no simple test for them: deciding whether one exists is NP-complete, so in general it takes a search.</p>
+
+                <p>Some graphs can be ruled out without a search. A Hamilton cycle is impossible, for example, when a node has degree 0 or 1, or when removing a single node splits the graph. GraphSandbox says so, and highlights the node, when it can.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">The backtracking search</h2>
+
+                <p>The walkthrough extends the route one node at a time. When it reaches a dead end, it backs up and tries the next choice. Each step shows the route so far and the nodes that were tried and rejected.</p>
+            </section>
+
+            <section class="mb-5">
+                <h2 class="h4">More tools in GraphSandbox</h2>
+
+                <ul class="list-unstyled">
+                    <li class="mb-2"><a href="../max-flow/">Maximum flow calculator, step by step</a></li>
+                    <li class="mb-2"><a href="../euler-path/">Euler path and circuit finder</a></li>
+                    <li class="mb-2"><a href="../graph-isomorphism/">Graph isomorphism checker</a></li>
+                    <li class="mb-2"><a href="../">Draw and analyze any graph: matrices, eigenvalues, centrality and more</a></li>
+                </ul>
+            </section>
+
+        </div></div>
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="border-top">
+        <div class="container py-4 small text-body-secondary">
+            GraphSandbox is a free graph theory sandbox that runs in your browser. Nothing you draw leaves your computer.
+        </div>
+    </footer>
+
+</body>
+
+</html>

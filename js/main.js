@@ -406,6 +406,7 @@ function initApp() {
     onWorkspacesChange();
     warnBeforeLeaving();
     loadPythonOnFirstInteraction();
+    StartLink.apply({ startPython: loadPython, checkIsomorphism });
 }
 
 
