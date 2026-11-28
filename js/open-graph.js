@@ -32,6 +32,7 @@ const OpenGraph = (() => {
                 capacity: edge.capacity === null ? "" : String(edge.capacity),
                 labelDx: edge.labelDx,
                 labelDy: edge.labelDy,
+                labelT: edge.labelT,
             },
         }));
 

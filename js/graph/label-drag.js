@@ -1,8 +1,9 @@
 // Label Drag
 // With the select tool, an edge label can be dragged away from its edge (for example to keep it clear
 // of other edges); double-clicking it puts it back. The offset from the edge's middle is kept in the
-// edge's labelDx / labelDy data, so undo, saving and opening keep it. While dragging, the offset lives
-// in the edge's scratch so the graph only changes once, on release.
+// edge's labelDx / labelDy data, so undo, saving and opening keep it. labelT is the last spot along the
+// edge (0 = source, 1 = target) where the label touched it; the leader line (js/graph/label-leaders.js)
+// points there. While dragging, both live in the edge's scratch so the graph only changes once, on release.
 
 const LabelDrag = (() => {
 
@@ -12,15 +13,23 @@ const LabelDrag = (() => {
     const LABEL_BOX = { includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false };
 
 
+    const MIDDLE = 0.5;
+
+
     function offsetOf(edge) {
         return edge.scratch("labelDrag") ?? { x: Number(edge.data("labelDx")) || 0, y: Number(edge.data("labelDy")) || 0 };
     }
 
 
-    // Writes the offset to the edge's data, telling graph-change listeners it is only a label move.
-    function setOffset(cy, edge, offset) {
+    function anchorOf(edge) {
+        return edge.scratch("labelAnchor") ?? edge.data("labelT") ?? MIDDLE;
+    }
+
+
+    // Writes the offset and anchor to the edge's data, telling graph-change listeners it is only a label move.
+    function setLabel(cy, edge, offset, anchor) {
         cy.scratch("labelMove", true);
-        edge.data({ labelDx: offset.x, labelDy: offset.y });
+        edge.data({ labelDx: offset.x, labelDy: offset.y, labelT: anchor });
         cy.scratch("labelMove", false);
     }
 
@@ -78,6 +87,7 @@ const LabelDrag = (() => {
             event.preventDefault();
 
             drag = { edge, start: pointerPosition(event), startOffset: offsetOf(edge), moved: false, before: history.snapshot() };
+            edge.scratch("labelAnchor", LabelLeaders.touchingSpot(edge) ?? anchorOf(edge));
             select(edge, event);
 
             window.addEventListener("pointermove", onPointerMove);
@@ -100,6 +110,12 @@ const LabelDrag = (() => {
             const zoom = cy.zoom();
             drag.edge.scratch("labelDrag", { x: drag.startOffset.x + dx / zoom, y: drag.startOffset.y + dy / zoom });
             drag.edge.updateStyle();
+
+            const spot = LabelLeaders.touchingSpot(drag.edge);
+
+            if (spot !== null) {
+                drag.edge.scratch("labelAnchor", spot);
+            }
         }
 
 
@@ -109,16 +125,18 @@ const LabelDrag = (() => {
             window.removeEventListener("pointercancel", onPointerUp);
 
             const { edge, moved, before } = drag;
+            const offset = edge.scratch("labelDrag");
+            const anchor = edge.scratch("labelAnchor");
             drag = null;
+            edge.removeScratch("labelDrag");
+            edge.removeScratch("labelAnchor");
 
             if (!moved) {
                 return;
             }
 
-            const offset = edge.scratch("labelDrag");
-            edge.removeScratch("labelDrag");
             history.record(before);
-            setOffset(cy, edge, { x: Math.round(offset.x), y: Math.round(offset.y) });
+            setLabel(cy, edge, { x: Math.round(offset.x), y: Math.round(offset.y) }, Math.round(anchor * 1000) / 1000);
         }
 
 
@@ -142,7 +160,7 @@ const LabelDrag = (() => {
             if (offset && (offset.x !== 0 || offset.y !== 0)) {
                 event.stopPropagation();
                 history.record();
-                setOffset(cy, edge, { x: 0, y: 0 });
+                setLabel(cy, edge, { x: 0, y: 0 }, null);
             }
         }
 
@@ -167,6 +185,6 @@ const LabelDrag = (() => {
     }
 
 
-    return { create, styleOffset, isLabelMove, offsetOf, LABEL_BOX };
+    return { create, styleOffset, isLabelMove, offsetOf, anchorOf, LABEL_BOX };
 
 })();

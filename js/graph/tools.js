@@ -34,6 +34,7 @@ const GraphTools = (() => {
         let activeTool = "select";
         let edgeSource = null;
         let dragStartState = null;
+        let nodeDrag = null;
         let edgeDrag = null;
         let connectPress = null;
 
@@ -419,14 +420,37 @@ const GraphTools = (() => {
         }
 
 
-        // Dragging a node moves every selected node, so one snapshot covers the whole move.
-        function onGrabNode() {
+        // Dragging a selected node moves every selected node (Cytoscape does that) and the ends of every
+        // selected edge, so everything selected moves together; one snapshot covers the whole move.
+        function onGrabNode(event) {
+            const node = event.target;
             dragStartState = history.snapshot();
+
+            nodeDrag = node.selected()
+                ? { node, lastPosition: { ...node.position() }, followers: cy.edges(":selected").connectedNodes().not(":selected") }
+                : null;
+        }
+
+
+        function onDragNode(event) {
+            if (!nodeDrag || !event.target.same(nodeDrag.node)) {
+                return;
+            }
+
+            const position = nodeDrag.node.position();
+            nodeDrag.followers.shift({ x: position.x - nodeDrag.lastPosition.x, y: position.y - nodeDrag.lastPosition.y });
+            nodeDrag.lastPosition = { ...position };
         }
 
 
         function onDropNode(event) {
             snapNodes(event.target);
+
+            if (nodeDrag) {
+                snapNodes(nodeDrag.followers);
+                nodeDrag = null;
+            }
+
             history.record(dragStartState);
         }
 
@@ -502,6 +526,7 @@ const GraphTools = (() => {
         cy.on("mouseout", "node", onLeaveNode);
         cy.on("mousemove", onPointerMove);
         cy.on("grabon", "node", onGrabNode);
+        cy.on("drag", "node", onDragNode);
         cy.on("dragfreeon", "node", onDropNode);
         cy.on("tapstart", "edge", onEdgePress);
         cy.on("tapdrag", onPointerDrag);

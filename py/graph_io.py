@@ -50,6 +50,9 @@ def edge_attributes(edge):
         if edge.get(key):
             attributes[attribute] = edge[key]
 
+    if edge.get("labelT") is not None:
+        attributes["label_t"] = edge["labelT"]
+
     return attributes
 
 
@@ -311,6 +314,7 @@ def edge_entry(index, source, target, data, directed):
         "capacity": number_or_none(data.get("capacity")),
         "labelDx": number_or_none(data.get("label_dx")) or 0,
         "labelDy": number_or_none(data.get("label_dy")) or 0,
+        "labelT": number_or_none(data.get("label_t")),
     }
 
 

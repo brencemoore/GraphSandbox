@@ -1,6 +1,7 @@
 // Label Leaders
 // When an edge label has been dragged off its edge (js/graph/label-drag.js), a thin dashed line in the
-// edge's color joins the label to a dot on the middle of its own edge, so it's clear which edge it names.
+// edge's color joins the label to a dot on its own edge, at the last spot the label touched it, so it's
+// clear which edge it names.
 
 const LabelLeaders = (() => {
 
@@ -54,22 +55,48 @@ const LabelLeaders = (() => {
     }
 
 
+    function pointAlong(a, b, t) {
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+
+
+    // How far along a to b (0 to 1) the point closest to p is.
+    function closestFraction(a, b, p) {
+        const length = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+        const t = length === 0 ? 0.5 : ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length;
+        return Math.min(Math.max(t, 0), 1);
+    }
+
+
+    function labelBox(edge) {
+        return edge.visible() && edge.style("label") !== "" ? edge.boundingBox(LabelDrag.LABEL_BOX) : null;
+    }
+
+
+    // Where along the edge (0 = source, 1 = target) its label touches it, or null when it is off the edge.
+    function touchingSpot(edge) {
+        const box = labelBox(edge);
+        const a = edge.sourceEndpoint();
+        const b = edge.targetEndpoint();
+
+        if (!box || box.w === 0 || !segmentTouchesBox(a, b, padded(box, TOUCH_PADDING))) {
+            return null;
+        }
+
+        return closestFraction(a, b, { x: (box.x1 + box.x2) / 2, y: (box.y1 + box.y2) / 2 });
+    }
+
+
     // The label box and the anchor on the edge, or null when the label sits on its edge.
     function leaderFor(edge) {
         const offset = LabelDrag.offsetOf(edge);
+        const box = labelBox(edge);
 
-        if ((offset.x === 0 && offset.y === 0) || !edge.visible() || edge.style("label") === "") {
+        if ((offset.x === 0 && offset.y === 0) || !box || box.w === 0 || touchingSpot(edge) !== null) {
             return null;
         }
 
-        const box = edge.boundingBox(LabelDrag.LABEL_BOX);
-        const ends = [edge.sourceEndpoint(), edge.targetEndpoint()];
-
-        if (box.w === 0 || segmentTouchesBox(ends[0], ends[1], padded(box, TOUCH_PADDING))) {
-            return null;
-        }
-
-        const anchor = edge.midpoint();
+        const anchor = pointAlong(edge.sourceEndpoint(), edge.targetEndpoint(), LabelDrag.anchorOf(edge));
         return { anchor, end: nearestPointOnBox(anchor, box), color: edge.style("line-color") };
     }
 
@@ -130,6 +157,6 @@ const LabelLeaders = (() => {
     }
 
 
-    return { create };
+    return { create, touchingSpot };
 
 })();
